@@ -38,6 +38,11 @@ jobs:
             echo "::error title=Quartus::${line}"
           done
 
+      - name: Resource usage
+        run: |
+          msg=$(grep -E 'Logic utilization|Total block memory bits|Total RAM Blocks|Total DSP|Total PLLs' output_files/$PROJECT.fit.summary | awk '{printf "%s%%0A", $0}')
+          echo "::notice title=Fit::${msg}"
+
       - name: Timing analysis (all corners)
         id: sta
         run: |
