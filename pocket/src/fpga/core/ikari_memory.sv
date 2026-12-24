@@ -142,31 +142,36 @@ module ikari_memory (
     wire [15:0] ad_word;
     assign ad_data = ad_addr[0] ? ad_word[7:0] : ad_word[15:8];
 
-    reg rom_loaded_sd = 1'b0;
-    always @(posedge clk_sdram) rom_loaded_sd <= rom_loaded;
 
-    // What the core sends to the SDRAM clock leaves from registers of its own: the sprite
-    // address is combinational in the video logic, and the controller adds its own logic.
-    // One core clock of latency, inside the margin of every client.
+    // Core clock -> SDRAM clock. The sprite address is combinational in the video logic, so
+    // it is registered first in the core domain. The two clocks have edges in common, where
+    // the fitter did not meet hold (-0.55 ns); the signals are therefore taken on the falling
+    // edge of clk_sdram, half a period away from any core edge, and passed to the rising edge.
+    // One core clock plus 1.5 SDRAM clocks of latency, inside the margin of every client.
     (* preserve, dont_retime *) reg [15:0] g32_addr_q;
-    (* preserve, dont_retime *) reg        bg_req_q = 1'b0;
-    (* preserve, dont_retime *) reg [23:0] bg_addr_q;
-    (* preserve, dont_retime *) reg        ad_req_q = 1'b0;
-    (* preserve, dont_retime *) reg [15:0] ad_addr_q;
-    always @(posedge clk) begin
-        g32_addr_q <= gfx32_addr;
-        bg_req_q   <= bg_req;
-        bg_addr_q  <= bg_addr;
-        ad_req_q   <= ad_req;
-        ad_addr_q  <= ad_addr[16:1];
-    end
+    always @(posedge clk) g32_addr_q <= gfx32_addr;
+
+    localparam X = 1 + 16 + 1 + 24 + 1 + 16 + 1 + 24 + 16 + 2;
+    wire [X-1:0] x_core = {rom_loaded, g32_addr_q, bg_req, bg_addr, ad_req, ad_addr[16:1],
+                           wr_req, wr_addr, wr_data, wr_be};
+    (* preserve, dont_retime *) reg [X-1:0] x_half = '0;
+    (* preserve, dont_retime *) reg [X-1:0] x_sd = '0;
+    always @(negedge clk_sdram) x_half <= x_core;
+    always @(posedge clk_sdram) x_sd <= x_half;
+
+    wire        rom_loaded_sd, bg_req_sd, ad_req_sd, wr_req_sd;
+    wire [15:0] g32_addr_sd, ad_addr_sd, wr_data_sd;
+    wire [23:0] bg_addr_sd, wr_addr_sd;
+    wire [1:0]  wr_be_sd;
+    assign {rom_loaded_sd, g32_addr_sd, bg_req_sd, bg_addr_sd, ad_req_sd, ad_addr_sd,
+            wr_req_sd, wr_addr_sd, wr_data_sd, wr_be_sd} = x_sd;
 
     pocket_sdram sdram (
         .clk(clk_sdram), .rst(~pll_locked), .ready(sdram_ready),
-        .wr_req(wr_req), .wr_ack(), .wr_addr(wr_addr), .wr_data(wr_data), .wr_be(wr_be),
-        .g32_ena(rom_loaded_sd), .g32_addr(g32_addr_q), .g32_data(gfx32_data),
-        .bg_req(bg_req_q), .bg_ack(bg_ack), .bg_addr(bg_addr_q), .bg_data(bg_data),
-        .ad_req(ad_req_q), .ad_ack(ad_ack), .ad_addr({8'h05, ad_addr_q}), .ad_data(ad_word),
+        .wr_req(wr_req_sd), .wr_ack(), .wr_addr(wr_addr_sd), .wr_data(wr_data_sd), .wr_be(wr_be_sd),
+        .g32_ena(rom_loaded_sd), .g32_addr(g32_addr_sd), .g32_data(gfx32_data),
+        .bg_req(bg_req_sd), .bg_ack(bg_ack), .bg_addr(bg_addr_sd), .bg_data(bg_data),
+        .ad_req(ad_req_sd), .ad_ack(ad_ack), .ad_addr({8'h05, ad_addr_sd}), .ad_data(ad_word),
         .dram_dq(dram_dq), .dram_a(dram_a), .dram_ba(dram_ba), .dram_dqm(dram_dqm),
         .dram_ras_n(dram_ras_n), .dram_cas_n(dram_cas_n), .dram_we_n(dram_we_n), .dram_cke(dram_cke)
     );
