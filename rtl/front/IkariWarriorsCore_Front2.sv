@@ -17,6 +17,11 @@ module IkariWarriorsCore_Front2(
     input wire [10:0] VA,
     input wire [7:0] VD_in,
     output logic [7:0] VD_out,
+`ifdef IKARI_EXT_GFX
+    //ROMs P11..P16 en memoria externa: {plano2, plano1, plano0}, banco en el bit 15
+    output wire [15:0] gfx_addr,
+    input  wire [23:0] gfx_data,
+`endif
     //hps_io rom interface
 	input wire         [24:0] ioctl_addr,
 	input wire         [7:0] ioctl_data,
@@ -228,6 +233,9 @@ module IkariWarriorsCore_Front2(
     end
 
     //HN27256G-30 300ns 32Kx8 x2 x3 FRONT ROMS ---
+`ifdef IKARI_EXT_GFX
+    assign gfx_addr = {Spr_Bank_Sel,S3_Q,L4_Q[4:0],F2CK,F1CK};
+`endif
     wire P11_cs = (ioctl_addr >= 25'h90_000) & (ioctl_addr < 25'h98_000); //ROM0
 	wire P14_cs = (ioctl_addr >= 25'h98_000) & (ioctl_addr < 25'hA0_000); //ROM1
     wire P12_cs = (ioctl_addr >= 25'hA0_000) & (ioctl_addr < 25'hA8_000); //ROM0
@@ -237,6 +245,9 @@ module IkariWarriorsCore_Front2(
 
     logic [7:0] P11_Dout; //On PCB pulled to Vcc with 4.7Kx8 RA7
     //logic P11_Dout; //On PCB pulled to Vcc with 4.7Kx8 RA7
+`ifdef IKARI_EXT_GFX
+    assign P11_Dout = gfx_data[7:0];
+`else
     eprom_32K P11_4M //ROM0
     (
         .ADDR({S3_Q,L4_Q[4:0],F2CK,F1CK}),
@@ -248,9 +259,13 @@ module IkariWarriorsCore_Front2(
         .CS_DL(P11_cs),
         .WR(ioctl_wr)
     );
+`endif
 
     logic [7:0] P14_Dout;
     //logic  P14_Dout;
+`ifdef IKARI_EXT_GFX
+    assign P14_Dout = gfx_data[7:0];
+`else
     eprom_32K P14_2M //ROM1
     (
         .ADDR({S3_Q,L4_Q[4:0],F2CK,F1CK}),
@@ -262,6 +277,7 @@ module IkariWarriorsCore_Front2(
         .CS_DL(P14_cs),
         .WR(ioctl_wr)
     );
+`endif
 
 	logic [7:0] F2D0_Byte;
     assign F2D0_Byte = (~L4_Q[5]) ? ((Spr_Bank_Sel == 1'b0) ? P11_Dout : P14_Dout) : 8'hff;
@@ -270,6 +286,9 @@ module IkariWarriorsCore_Front2(
 
     logic [7:0] P12_Dout; //On PCB pulled to Vcc with 4.7Kx8 RA7
     //logic P12_Dout; //On PCB pulled to Vcc with 4.7Kx8 RA7
+`ifdef IKARI_EXT_GFX
+    assign P12_Dout = gfx_data[15:8];
+`else
     eprom_32K P12_4P //ROM0
     (
         .ADDR({S3_Q,L4_Q[4:0],F2CK,F1CK}),
@@ -281,9 +300,13 @@ module IkariWarriorsCore_Front2(
         .CS_DL(P12_cs),
         .WR(ioctl_wr)
     );
+`endif
 
     logic [7:0] P15_Dout;
     //logic P15_Dout;
+`ifdef IKARI_EXT_GFX
+    assign P15_Dout = gfx_data[15:8];
+`else
     eprom_32K P15_2P //ROM1
     (
         .ADDR({S3_Q,L4_Q[4:0],F2CK,F1CK}),
@@ -295,6 +318,7 @@ module IkariWarriorsCore_Front2(
         .CS_DL(P15_cs),
         .WR(ioctl_wr)
     );
+`endif
 
 	logic [7:0] F2D1_Byte; 
     assign F2D1_Byte = (~L4_Q[5]) ? ((Spr_Bank_Sel == 1'b0) ? P12_Dout : P15_Dout) : 8'hff;
@@ -303,6 +327,9 @@ module IkariWarriorsCore_Front2(
 
     logic [7:0] P13_Dout; //On PCB pulled to Vcc with 4.7Kx8 RA7
     //logic P13_Dout; //On PCB pulled to Vcc with 4.7Kx8 RA7
+`ifdef IKARI_EXT_GFX
+    assign P13_Dout = gfx_data[23:16];
+`else
     eprom_32K P13_4R //ROM0
     (
         .ADDR({S3_Q,L4_Q[4:0],F2CK,F1CK}),
@@ -314,9 +341,13 @@ module IkariWarriorsCore_Front2(
         .CS_DL(P13_cs),
         .WR(ioctl_wr)
     );
+`endif
 
     logic [7:0] P16_Dout;
     //logic P16_Dout;
+`ifdef IKARI_EXT_GFX
+    assign P16_Dout = gfx_data[23:16];
+`else
     eprom_32K P16_2R //ROM1
     (
         .ADDR({S3_Q,L4_Q[4:0],F2CK,F1CK}),
@@ -328,6 +359,7 @@ module IkariWarriorsCore_Front2(
         .CS_DL(P16_cs),
         .WR(ioctl_wr)
     );
+`endif
 
 	logic [7:0] F2D2_Byte;
     assign F2D2_Byte = (~L4_Q[5]) ? ((Spr_Bank_Sel == 1'b0) ? P13_Dout : P16_Dout) : 8'hff;

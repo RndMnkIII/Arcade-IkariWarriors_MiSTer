@@ -1,0 +1,266 @@
+{
+    "interact": {
+        "magic": "APF_VER_1",
+        "variables": [
+            {
+                "name": "Reset Game",
+                "id": 1,
+                "type": "action",
+                "enabled": true,
+                "address": "0xF1000000",
+                "value": 1
+            },
+            {
+                "name": "Rotary speed",
+                "id": 2,
+                "type": "list",
+                "enabled": true,
+                "persist": true,
+                "address": "0xF1000004",
+                "defaultval": 0,
+                "options": [
+                    {
+                        "value": 0,
+                        "name": "Normal"
+                    },
+                    {
+                        "value": 1,
+                        "name": "Slow"
+                    },
+                    {
+                        "value": 2,
+                        "name": "Fast"
+                    },
+                    {
+                        "value": 3,
+                        "name": "Very fast"
+                    }
+                ]
+            },
+            {
+                "name": "DIP: No kill",
+                "id": 3,
+                "type": "list",
+                "enabled": true,
+                "persist": true,
+                "address": "0xF1000010",
+                "defaultval": 1,
+                "options": [
+                    {
+                        "value": 1,
+                        "name": "No"
+                    },
+                    {
+                        "value": 0,
+                        "name": "Yes"
+                    }
+                ]
+            },
+            {
+                "name": "DIP: Fire buttons",
+                "id": 4,
+                "type": "list",
+                "enabled": true,
+                "persist": true,
+                "address": "0xF1000014",
+                "defaultval": 1,
+                "options": [
+                    {
+                        "value": 1,
+                        "name": "Separate"
+                    },
+                    {
+                        "value": 0,
+                        "name": "Common"
+                    }
+                ]
+            },
+            {
+                "name": "DIP: Lives",
+                "id": 5,
+                "type": "list",
+                "enabled": true,
+                "persist": true,
+                "address": "0xF1000018",
+                "defaultval": 1,
+                "options": [
+                    {
+                        "value": 1,
+                        "name": "3"
+                    },
+                    {
+                        "value": 0,
+                        "name": "5"
+                    }
+                ]
+            },
+            {
+                "name": "DIP: Coin A",
+                "id": 6,
+                "type": "list",
+                "enabled": true,
+                "persist": true,
+                "address": "0xF100001C",
+                "defaultval": 3,
+                "options": [
+                    {
+                        "value": 0,
+                        "name": "4 coins/1"
+                    },
+                    {
+                        "value": 1,
+                        "name": "3 coins/1"
+                    },
+                    {
+                        "value": 2,
+                        "name": "2 coins/1"
+                    },
+                    {
+                        "value": 3,
+                        "name": "1 coin/1"
+                    }
+                ]
+            },
+            {
+                "name": "DIP: Coin B",
+                "id": 7,
+                "type": "list",
+                "enabled": true,
+                "persist": true,
+                "address": "0xF1000020",
+                "defaultval": 3,
+                "options": [
+                    {
+                        "value": 0,
+                        "name": "1 coin/2"
+                    },
+                    {
+                        "value": 2,
+                        "name": "1 coin/3"
+                    },
+                    {
+                        "value": 1,
+                        "name": "1 coin/4"
+                    },
+                    {
+                        "value": 3,
+                        "name": "1 coin/6"
+                    }
+                ]
+            },
+            {
+                "name": "DIP: Difficulty",
+                "id": 8,
+                "type": "list",
+                "enabled": true,
+                "persist": true,
+                "address": "0xF1000024",
+                "defaultval": 3,
+                "options": [
+                    {
+                        "value": 3,
+                        "name": "Easy"
+                    },
+                    {
+                        "value": 2,
+                        "name": "Normal"
+                    },
+                    {
+                        "value": 1,
+                        "name": "Hard"
+                    },
+                    {
+                        "value": 0,
+                        "name": "Hardest"
+                    }
+                ]
+            },
+            {
+                "name": "DIP: Game mode",
+                "id": 9,
+                "type": "list",
+                "enabled": true,
+                "persist": true,
+                "address": "0xF1000028",
+                "defaultval": 3,
+                "options": [
+                    {
+                        "value": 3,
+                        "name": "Demo sounds off"
+                    },
+                    {
+                        "value": 2,
+                        "name": "Demo sounds on"
+                    },
+                    {
+                        "value": 1,
+                        "name": "Freeze"
+                    },
+                    {
+                        "value": 0,
+                        "name": "Infinite lives"
+                    }
+                ]
+            },
+            {
+                "name": "DIP: Bonus life",
+                "id": 10,
+                "type": "list",
+                "enabled": true,
+                "persist": true,
+                "address": "0xF100002C",
+                "defaultval": 7,
+                "options": [
+                    {
+                        "value": 7,
+                        "name": "50K 100K 100K+"
+                    },
+                    {
+                        "value": 5,
+                        "name": "60K 120K 120K+"
+                    },
+                    {
+                        "value": 3,
+                        "name": "100K 200K 200K+"
+                    },
+                    {
+                        "value": 6,
+                        "name": "50K 100K"
+                    },
+                    {
+                        "value": 4,
+                        "name": "60K 120K"
+                    },
+                    {
+                        "value": 2,
+                        "name": "100K 200K"
+                    },
+                    {
+                        "value": 1,
+                        "name": "None"
+                    }
+                ]
+            },
+            {
+                "name": "DIP: Continue",
+                "id": 11,
+                "type": "list",
+                "enabled": true,
+                "persist": true,
+                "address": "0xF1000030",
+                "defaultval": 1,
+                "options": [
+                    {
+                        "value": 1,
+                        "name": "No"
+                    },
+                    {
+                        "value": 0,
+                        "name": "Yes"
+                    }
+                ]
+            }
+        ],
+        "messages": []
+    }
+}

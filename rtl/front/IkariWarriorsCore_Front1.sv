@@ -16,6 +16,11 @@ module IkariWarriorsCore_Front1(
     input wire [11:0] VA,
     input wire [7:0] VD_in,
     output logic [7:0] VD_out,
+`ifdef IKARI_EXT_GFX
+    //ROMs P8/P9/P10 en memoria externa: {plano2, plano1, plano0}
+    output wire [14:0] gfx_addr,
+    input  wire [23:0] gfx_data,
+`endif
     //hps_io rom interface
 	input wire         [24:0] ioctl_addr,
 	input wire         [7:0] ioctl_data,
@@ -298,11 +303,17 @@ module IkariWarriorsCore_Front1(
     );
 
     //HN27256G-30 300ns 32Kx8x3 FRONT ROMS ---
+`ifdef IKARI_EXT_GFX
+    assign gfx_addr = {Spr_bank,G5_Q,L5_Q[3:0],F1CK};
+`endif
     wire P8_3D_cs = (ioctl_addr >= 25'h60_000) & (ioctl_addr < 25'h68_000);
 	wire P9_3F_cs  = (ioctl_addr >= 25'h70_000) & (ioctl_addr < 25'h78_000); 
 	wire P10_3H_cs  = (ioctl_addr >= 25'h80_000) & (ioctl_addr < 25'h88_000);
 
     logic [7:0] P8_D, P8_Dout; //On PCB pulled to Vcc with 4.7Kx8 RA7
+`ifdef IKARI_EXT_GFX
+    assign P8_Dout = gfx_data[7:0];
+`else
     eprom_32K P8_3D
     (
         .ADDR({Spr_bank,G5_Q,L5_Q[3:0],F1CK}),
@@ -314,10 +325,14 @@ module IkariWarriorsCore_Front1(
         .CS_DL(P8_3D_cs),
         .WR(ioctl_wr)
     );
+`endif
 
     assign P8_D = (!L5_Q[4]) ? P8_Dout : 8'hFF;
 
     logic [7:0] P9_D, P9_Dout; //On PCB pulled to Vcc with 4.7Kx8 RA6
+`ifdef IKARI_EXT_GFX
+    assign P9_Dout = gfx_data[15:8];
+`else
     eprom_32K P9_3F
     (
         .ADDR({Spr_bank,G5_Q,L5_Q[3:0],F1CK}),
@@ -329,9 +344,13 @@ module IkariWarriorsCore_Front1(
         .CS_DL(P9_3F_cs),
         .WR(ioctl_wr)
     );
+`endif
     assign P9_D = (!L5_Q[4]) ? P9_Dout : 8'hFF;
 
     logic [7:0] P10_D,P10_Dout; //On PCB pulled to Vcc with 4.7Kx8 RA5
+`ifdef IKARI_EXT_GFX
+    assign P10_Dout = gfx_data[23:16];
+`else
     eprom_32K P10_3H
     (
         .ADDR({Spr_bank,G5_Q,L5_Q[3:0],F1CK}),
@@ -343,6 +362,7 @@ module IkariWarriorsCore_Front1(
         .CS_DL(P10_3H_cs),
         .WR(ioctl_wr)
     );
+`endif
     assign P10_D = (!L5_Q[4]) ? P10_Dout : 8'hFF;
 
 //    logic LD_reg;

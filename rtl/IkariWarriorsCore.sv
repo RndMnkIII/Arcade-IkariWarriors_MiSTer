@@ -26,6 +26,14 @@ module IkariWarriorsCore
 	output logic         rom_req,
 	input                rom_ack,
 
+`ifdef IKARI_EXT_GFX
+    //ROMs de sprites en memoria externa (Analogue Pocket)
+    output wire [14:0] gfx16_addr,
+    input  wire [23:0] gfx16_data,
+    output wire [15:0] gfx32_addr,
+    input  wire [23:0] gfx32_data,
+`endif
+
     //layer dbg interfacee
     input wire [3:0] layer_ena_dbg, //0x4 Front layer enabled, 0x2 Back1 layer enabled, 0x1 Side layer enabled
     input wire [3:0] dbg_B1Voffset,
@@ -496,6 +504,10 @@ IkariWarriorsCore_Clocks IK_clocks(
     logic [7:0] front1_vout;
 
     IkariWarriorsCore_Front1 IK_front1(
+`ifdef IKARI_EXT_GFX
+        .gfx_addr(gfx16_addr),
+        .gfx_data(gfx16_data),
+`endif
         .VIDEO_RSTn(VIDEO_RSTn),
         .clk(i_clk),
         .CK1(CK1),
@@ -540,6 +552,10 @@ IkariWarriorsCore_Clocks IK_clocks(
     logic [7:0] front2_vout;
 
     IkariWarriorsCore_Front2 IK_front2(
+`ifdef IKARI_EXT_GFX
+        .gfx_addr(gfx32_addr),
+        .gfx_data(gfx32_data),
+`endif
         .VIDEO_RSTn(VIDEO_RSTn),
         .clk(i_clk),
         .CK1(CK1),
