@@ -59,7 +59,7 @@ module sdram
 	input             wrl2,
 	input             wrh2,
 	input      [15:0] din2,
-	output     [15:0] dout2,
+	output reg [15:0] dout2,
 	input             req2,
 	output reg        ack2
 );
@@ -98,7 +98,7 @@ reg [15:0] dout;
 
 assign dout0 = dout;
 assign dout1 = dout;
-assign dout2 = dout;
+//dout2 se registra aparte: otra lectura no puede pisar el dato del puerto 2
 
 
 // access manager
@@ -162,7 +162,10 @@ always @(posedge clk) begin
 		ram_req <= 0;
 		if (ram_req[0]) ack0 <= req0;
 		else if (ram_req[1]) ack1 <= req1;
-		else if (ram_req[2]) ack2 <= req2;
+		else if (ram_req[2]) begin
+			ack2  <= req2;
+			dout2 <= SDRAM_DQ;
+		end
 	end
 
 	if(mode != MODE_NORMAL || state != STATE_IDLE || reset) begin

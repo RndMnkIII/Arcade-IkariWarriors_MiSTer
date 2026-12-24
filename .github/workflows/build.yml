@@ -1,0 +1,87 @@
+name: Build MiSTer core
+
+on:
+  push:
+    branches: [main, msx-audio]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PROJECT: Arcade-IkariWarriors_MiSTer
+  QUARTUS_IMAGE: theypsilon/quartus-lite-c5:17.0.2
+
+jobs:
+  build:
+    name: Quartus 17.0.2 + timing
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pull Quartus image
+        run: docker pull "$QUARTUS_IMAGE"
+
+      - name: Compile
+        id: compile
+        run: |
+          set -o pipefail
+          docker run --rm -v "$PWD:/project" -w /project "$QUARTUS_IMAGE" \
+            quartus_sh --flow compile "$PROJECT" 2>&1 | tee build.log
+
+      - name: Report compile errors
+        if: failure() && steps.compile.outcome == 'failure'
+        run: |
+          grep -E '^Error' build.log | head -n 10 | while IFS= read -r line; do
+            echo "::error title=Quartus::${line}"
+          done
+
+      - name: Timing analysis (all corners)
+        id: sta
+        run: |
+          docker run --rm -v "$PWD:/project" -w /project "$QUARTUS_IMAGE" \
+            quartus_sta --multicorner=on "$PROJECT" > sta.log 2>&1 || { tail -n 40 sta.log; exit 1; }
+
+      - name: Check timing violations
+        id: timing
+        run: python3 .github/scripts/check_timing.py "output_files/$PROJECT.sta.summary"
+
+      - name: List failing paths
+        if: failure() && steps.timing.outcome == 'failure'
+        run: |
+          docker run --rm -v "$PWD:/project" -w /project "$QUARTUS_IMAGE" \
+            quartus_sta -t .github/scripts/failing_paths.tcl "$PROJECT" > paths.log 2>&1 || true
+          msg=$(grep '^FAILPATH' paths.log | sort -u | sort -t'|' -k2,2 -g | head -n 20 | sed 's/^FAILPATH|//' | awk '{printf "%s%%0A", $0}')
+          echo "::error title=Failing paths (corner slack type from -> to)::${msg:-none extracted, see paths.log}"
+
+      # Packaged even when timing fails, so it can be inspected; the name says so.
+      - name: Package
+        id: package
+        if: ${{ !cancelled() && steps.sta.outcome == 'success' }}
+        run: |
+          status=$([ "${{ steps.timing.outcome }}" = success ] && echo timing-ok || echo TIMING-FAIL)
+          mkdir -p dist/_Arcade/cores
+          cp -r releases/*.mra releases/_alternatives dist/_Arcade/
+          cp "output_files/$PROJECT.rbf" "dist/_Arcade/cores/IkariWarriors_$(date -u +%Y%m%d).rbf"
+          (cd dist && sha256sum _Arcade/cores/*.rbf > SHA256SUMS)
+          echo "name=IkariWarriors-MiSTer-$(git rev-parse --short HEAD)-$status" >> "$GITHUB_OUTPUT"
+
+      - name: Upload core
+        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.package.outputs.name }}
+          path: dist/
+          if-no-files-found: error
+
+      - name: Upload reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: quartus-reports
+          path: |
+            output_files/*.rpt
+            output_files/*.summary
+            *.log

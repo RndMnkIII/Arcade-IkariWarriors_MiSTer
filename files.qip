@@ -39,6 +39,8 @@ set_global_assignment -name VERILOG_FILE rtl/ttl/ttl_74139_nodly.v
 set_global_assignment -name VERILOG_FILE rtl/ttl/ttl_74138_nodly.v
 set_global_assignment -name VERILOG_FILE rtl/ttl/ttl_74107a_sync.v
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/sound/Dual_YM3526_Sound.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/y8950/y8950.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/y8950/y8950_adpcm.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/side/IkariWarriorsCore_Side.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/registers/IkariWarriorsCore_Registers.sv
 set_global_assignment -name VERILOG_FILE rtl/ram/SRAM_dual_sync_init.v

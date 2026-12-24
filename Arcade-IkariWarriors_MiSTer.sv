@@ -359,6 +359,10 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
 
 ////////////////////   SDRAM   ////////////////////
 
+wire [23:0] adpcm_addr;
+wire        adpcm_req, adpcm_ack;
+wire [15:0] adpcm_word;
+
 sdram sdram
 (
 	.*,
@@ -392,14 +396,18 @@ sdram sdram
 	.req1(rom_req),
 	.ack1(sdram_rdack),
 
-	.addr2(0),
+	//Muestras ADPCM (Victory Road): palabras 50000h-5FFFFh
+	.addr2(24'h50000 + adpcm_addr[16:1]),
 	.din2(0),
-	.dout2(),
+	.dout2(adpcm_word),
 	.wrl2(0),
 	.wrh2(0),
-	.req2(0),
-	.ack2()
+	.req2(adpcm_req),
+	.ack2(adpcm_ack)
 );
+
+//byte par en la mitad alta, igual que en la descarga
+wire  [7:0] adpcm_data = adpcm_addr[0] ? adpcm_word[7:0] : adpcm_word[15:8];
 
 // wire [23:0] rom_read_addr = ioctl_addr[23:0] < 24'h40000 ? ioctl_addr[23:0] - 24'h20000:
 //                             ioctl_addr[23:0] < 24'h60000 ? ioctl_addr[23:0] - 24'h40000:
@@ -432,7 +440,9 @@ wire sdram_wrack;
 
 // wire rom_download_SDRAM = ((ioctl_addr >= 24'h40000) & (ioctl_addr < 24'h60000)) |
 //                           ((ioctl_addr >= 24'h90000) & (ioctl_addr < 24'hD0000)) & ioctl_download;
-wire rom_download_SDRAM = ((ioctl_addr >= 24'h40000) & (ioctl_addr < 24'h60000)) & ioctl_download;
+//40000h-5FFFFh: tiles BACK1. E0000h-FFFFFh: muestras ADPCM (p4.5e, p5.5g)
+wire rom_download_SDRAM = (((ioctl_addr >= 25'h40000) & (ioctl_addr < 25'h60000)) |
+                           ((ioctl_addr >= 25'hE0000) & (ioctl_addr < 25'h100000) & (ioctl_index == 0))) & ioctl_download;
 
 always @(posedge clk_53p6) begin
 	if(rom_download_SDRAM & ioctl_wr) begin
@@ -550,7 +560,11 @@ IkariWarriorsCore IK_Core
 	.VSYNC(VSync),
 	.CE_PIXEL(ce_pix),
 	.snd1(snd1),
-	.snd2(snd2)
+	.snd2(snd2),
+	.adpcm_addr(adpcm_addr),
+	.adpcm_req(adpcm_req),
+	.adpcm_ack(adpcm_ack),
+	.adpcm_data(adpcm_data)
 );
 
 //color LUT for 4bit component to 8bit non-linear scale conversion (from LT Spice calculated values)

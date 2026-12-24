@@ -80,6 +80,13 @@
 		<part crc="491ab831" name="c1.1k"/>
 		<part crc="8feca424" name="c2.2l"/>
 		<part crc="220076ca" name="c3.1l"/>
+
+		<!-- relleno hasta 0xE0000 -->
+		<part repeat="0xF400">FF</part>
+
+		<!-- Y8950 ADPCM 0xe0000-0xfffff 128Kb -->
+		<part crc="e10fb8cc" name="p4.5e"/>
+		<part crc="93e5f110" name="p5.5g"/>
 	</rom>
 	<rom index="1">
 		<part>10</part>

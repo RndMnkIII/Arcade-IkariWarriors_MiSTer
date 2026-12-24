@@ -23,7 +23,14 @@ module Dual_YM3526_Sound
     // combined output
     output  wire signed [15:0] snd1,
     output  wire signed [15:0] snd2,
-    output  wire sample
+    output  wire sample,
+    //Victory Road: el segundo YM3526 es un Y8950 con 128KB de muestras ADPCM
+    //(no aparece en el esquema A5004 de Ikari Warriors; referencia: MAME snk.cpp)
+    input  wire adpcm_en,
+    output wire [23:0] adpcm_addr,
+    output wire adpcm_req,
+    input  wire adpcm_ack,
+    input  wire [7:0] adpcm_data
 );
     logic [7:0] latch_din;
 
@@ -122,8 +129,14 @@ module Dual_YM3526_Sound
         .sample(sample)
     );
 
-    jtopl  YM3526_2
+    //YM3526 (Ikari Warriors) o Y8950 (Victory Road): en F000h/F400h
+    y8950  YM3526_2
     (
+        .adpcm_en(adpcm_en),
+        .rom_addr(adpcm_addr),
+        .rom_req(adpcm_req),
+        .rom_ack(adpcm_ack),
+        .rom_data(adpcm_data),
         .rst(~RESETn),        // rst should be at least 6 clk&cen cycles long
         .clk(clk),        // CPU clock
         .cen(CEN_p & ~pause_cpu), //active high

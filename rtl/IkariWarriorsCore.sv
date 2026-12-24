@@ -51,7 +51,13 @@ module IkariWarriorsCore
     //sound output
     output wire signed [15:0] snd1,
     output wire signed [15:0] snd2,
-    output wire sample
+    output wire sample,
+
+    //muestras ADPCM del Y8950 (Victory Road), memoria externa
+    output wire [23:0] adpcm_addr,
+    output wire        adpcm_req,
+    input  wire        adpcm_ack,
+    input  wire  [7:0] adpcm_data
 );
     logic VRD, AE, BE;
     
@@ -315,7 +321,13 @@ IkariWarriorsCore_Clocks IK_clocks(
         .MS(SND_BUSY),
         .snd1(snd1),
         .snd2(snd2),
-        .sample(sample)
+        .sample(sample),
+        //10h: Victory Road, 11h: Dogou Souken (rom index 1 del MRA)
+        .adpcm_en(GAME == 8'h10 || GAME == 8'h11),
+        .adpcm_addr(adpcm_addr),
+        .adpcm_req(adpcm_req),
+        .adpcm_ack(adpcm_ack),
+        .adpcm_data(adpcm_data)
     );
 
     //Video Attributes
