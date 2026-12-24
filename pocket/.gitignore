@@ -1,6 +1,0 @@
-src/fpga/db/
-src/fpga/incremental_db/
-src/fpga/output_files/
-src/fpga/apf/build_id.mif
-sim/
-*.rom

@@ -15,7 +15,7 @@ This core as beta release will be published as independet core. Finally will be 
 ## Authorship
 The recreation of the Ikari Warriors arcade hardware in this repository is **100% the original development of @RndMnkIII** (Francisco Javier Fuentes Moreno), with two exceptions that are not covered by that statement:
 * The Yamaha MSX-AUDIO chip (Y8950, with its ADPCM) used by Victory Road: `rtl/y8950/`. Its FM part is JTOPL by Jose Tejada.
-* The adaptation to the Analogue Pocket and Analogizer: `pocket/`.
+* The adaptation to the Analogue Pocket and Analogizer, now in [IkariWarriors_Pocket](https://github.com/RndMnkIII/IkariWarriors_Pocket), and the hooks it needs in `rtl/` (`IKARI_EXT_GFX`).
 
 Both were developed by **Claude** (Anthropic's AI model), under the direction of @RndMnkIII. The Analogizer adapter and its original modules are the work of @RndMnkIII.
 
@@ -43,49 +43,7 @@ Alternatively, you can wire this adapter if you already are using a DB15 SNAC ad
 
 
 ## Analogue Pocket (with Analogizer support)
-Core **RndMnkIII.IkariWarriors**, version 1.0. Status: it builds and meets timing, but it has not been tested on hardware yet.
-
-### Installation
-1. Get the package: the `IkariWarriors-Pocket` artifact of the latest successful "Build Analogue Pocket core" run in the Actions tab (or a release, once published).
-2. Unzip the inner `IkariWarriors-Pocket-*.zip` onto the root of the SD card.
-3. Build the ROM files from your own MAME sets (Python 3, run from a copy of this repository). No ROMs are distributed.
-
-```
-python3 pocket/tools/make_rom.py <folder with the MAME zips> -o <SD card root>
-```
-
-This writes `ikari.rom`, `ikarijp.rom`, `victroad.rom` and `dogosoke.rom` (those whose zips are found) to `Assets/ikariwarriors/common/`. When the core starts, pick the game.
-
-### Controls
-| Action | Pocket / Dock pad | Keyboard P1 | Keyboard P2 |
-|---|---|---|---|
-| Move | D-pad | Arrows | R, F, D, G (up, down, left, right) |
-| Shot | A | Left Ctrl | A |
-| Grenade | B | Left Alt | S |
-| Rotate left / right | L / R | Z / X | Q / W |
-| Start | Start | 1 | 2 |
-| Coin | Select | 5 | 6 |
-
-The keyboard is a PS/2 keyboard on the Analogizer SNAC port. When it is used together with a NES or SNES pad, the pad is always player 2 and the P2 keys work too.
-
-### Core menu
-* **Rotary speed**: speed of the emulated rotary joystick.
-* **Game speed**: NTSC 59.94 Hz (default) or native 61.47 Hz. Changing it restarts the game. The native rate is slightly above the range documented by Analogue (about 47 to 61 Hz), and its analog output is not strictly NTSC.
-* **Analog rotate**: Off, 90 CW or 90 CCW. Affects the Analogizer output only.
-* **Rotated YPbPr**: 480i or 480p.
-* **SNAC pads**: player assignment of the SNAC controllers, or as set in `analogizer.bin`.
-* **DIP** switches of the arcade board.
-
-### Analogizer
-Settings are read from `Assets/analogizer/common/analogizer.bin`.
-
-**Screen rotation only works in the RGBS, YPbPr and SVGA scandoubler modes.** With RGsB and Y/C the picture is never rotated.
-
-![Video modes and screen rotation](docs/pocket_video_modes.png)
-
-* Video without rotation (native): RGBS 240p, RGsB, Y/C and SVGA scandoubler (31 kHz).
-* Video with rotation: RGBS 480i, YPbPr 480i or 480p, and SVGA 640x480.
-* Controllers (two players at most): PSX, N64, NES/SNES, DB15, and PS/2 keyboard.
+The Analogue Pocket port lives in its own repository: [RndMnkIII/IkariWarriors_Pocket](https://github.com/RndMnkIII/IkariWarriors_Pocket). It does not copy the arcade RTL: it uses this repository as a git submodule, so `rtl/` here is the single source for both cores.
 
 ## Manual installation (MiSTer)
 Rename the Arcade-IkariWarriors_XXXXXXXX.rbf file to IkariWarriors_XXXXXXXX.rbf and copy to the SD Card to the folder  /media/fat/_Arcade/cores and the .MRA files to /media/fat/_Arcade.
