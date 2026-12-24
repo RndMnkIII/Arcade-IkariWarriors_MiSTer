@@ -17,6 +17,8 @@ The recreation of the Ikari Warriors arcade hardware in this repository is **100
 * The Yamaha MSX-AUDIO chip (Y8950, with its ADPCM) used by Victory Road: `rtl/y8950/`. Its FM part is JTOPL by Jose Tejada.
 * The adaptation to the Analogue Pocket and Analogizer: `pocket/`.
 
+Both were developed by **Claude** (Anthropic's AI model), under the direction of @RndMnkIII. The Analogizer adapter and its original modules are the work of @RndMnkIII.
+
 The reusable third-party components used by the project (Z80 CPU, OPL sound core, parts of the TTL library, framework modules) belong to their respective authors, listed in [Third party cores](#third-party-cores) and in the header of each source file.
 
 ## Third party cores
