@@ -42,7 +42,47 @@ Alternatively, you can wire this adapter if you already are using a DB15 SNAC ad
 ![gamepad buttons](/docs/ls30_to_db15_adapter2.png)
 
 
-## Manual installation
+## Analogue Pocket (with Analogizer support)
+Core **RndMnkIII.IkariWarriors**, version 1.0. Status: it builds and meets timing, but it has not been tested on hardware yet.
+
+### Installation
+1. Get the package: the `IkariWarriors-Pocket` artifact of the latest successful "Build Analogue Pocket core" run in the Actions tab (or a release, once published).
+2. Unzip the inner `IkariWarriors-Pocket-*.zip` onto the root of the SD card.
+3. Build the ROM files from your own MAME sets (Python 3, run from a copy of this repository). No ROMs are distributed.
+
+```
+python3 pocket/tools/make_rom.py <folder with the MAME zips> -o <SD card root>
+```
+
+This writes `ikari.rom`, `ikarijp.rom`, `victroad.rom` and `dogosoke.rom` (those whose zips are found) to `Assets/ikariwarriors/common/`. When the core starts, pick the game.
+
+### Controls
+| Action | Pocket / Dock pad | Keyboard P1 | Keyboard P2 |
+|---|---|---|---|
+| Move | D-pad | Arrows | R, F, D, G (up, down, left, right) |
+| Shot | A | Left Ctrl | A |
+| Grenade | B | Left Alt | S |
+| Rotate left / right | L / R | Z / X | Q / W |
+| Start | Start | 1 | 2 |
+| Coin | Select | 5 | 6 |
+
+The keyboard is a PS/2 keyboard on the Analogizer SNAC port. When it is used together with a NES or SNES pad, the pad is always player 2 and the P2 keys work too.
+
+### Core menu
+* **Rotary speed**: speed of the emulated rotary joystick.
+* **Game speed**: NTSC 59.94 Hz (default) or native 61.47 Hz. Changing it restarts the game. The native rate is slightly above the range documented by Analogue (about 47 to 61 Hz), and its analog output is not strictly NTSC.
+* **Analog rotate**: Off, 90 CW or 90 CCW. Affects the Analogizer output only.
+* **Rotated YPbPr**: 480i or 480p.
+* **SNAC pads**: player assignment of the SNAC controllers, or as set in `analogizer.bin`.
+* **DIP** switches of the arcade board.
+
+### Analogizer
+Settings are read from `Assets/analogizer/common/analogizer.bin`.
+* Video without rotation (native): RGBS 240p, RGsB, Y/C and SVGA scandoubler (31 kHz).
+* Video with rotation: RGBS 480i, YPbPr 480i or 480p, and SVGA 640x480.
+* Controllers (two players at most): PSX, N64, NES/SNES, DB15, and PS/2 keyboard.
+
+## Manual installation (MiSTer)
 Rename the Arcade-IkariWarriors_XXXXXXXX.rbf file to IkariWarriors_XXXXXXXX.rbf and copy to the SD Card to the folder  /media/fat/_Arcade/cores and the .MRA files to /media/fat/_Arcade.
 
 The required ROM files follow the MAME naming conventions (check inside MRA for this). Is the user responsability to be installed in the following folder:
