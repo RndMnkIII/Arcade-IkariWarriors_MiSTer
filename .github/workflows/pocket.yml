@@ -28,6 +28,8 @@ jobs:
         run: sim/pocket_mem/run.sh
       - name: Rotation frame buffer and video timing
         run: sim/pocket_rotate/run.sh
+      - name: PS/2 keyboard
+        run: sim/pocket_keyboard/run.sh
 
   build:
     name: Quartus 21.1 + timing

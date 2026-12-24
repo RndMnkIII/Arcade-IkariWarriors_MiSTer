@@ -145,12 +145,28 @@ module ikari_memory (
     reg rom_loaded_sd = 1'b0;
     always @(posedge clk_sdram) rom_loaded_sd <= rom_loaded;
 
+    // What the core sends to the SDRAM clock leaves from registers of its own: the sprite
+    // address is combinational in the video logic, and the controller adds its own logic.
+    // One core clock of latency, inside the margin of every client.
+    (* preserve, dont_retime *) reg [15:0] g32_addr_q;
+    (* preserve, dont_retime *) reg        bg_req_q = 1'b0;
+    (* preserve, dont_retime *) reg [23:0] bg_addr_q;
+    (* preserve, dont_retime *) reg        ad_req_q = 1'b0;
+    (* preserve, dont_retime *) reg [15:0] ad_addr_q;
+    always @(posedge clk) begin
+        g32_addr_q <= gfx32_addr;
+        bg_req_q   <= bg_req;
+        bg_addr_q  <= bg_addr;
+        ad_req_q   <= ad_req;
+        ad_addr_q  <= ad_addr[16:1];
+    end
+
     pocket_sdram sdram (
         .clk(clk_sdram), .rst(~pll_locked), .ready(sdram_ready),
         .wr_req(wr_req), .wr_ack(), .wr_addr(wr_addr), .wr_data(wr_data), .wr_be(wr_be),
-        .g32_ena(rom_loaded_sd), .g32_addr(gfx32_addr), .g32_data(gfx32_data),
-        .bg_req(bg_req), .bg_ack(bg_ack), .bg_addr(bg_addr), .bg_data(bg_data),
-        .ad_req(ad_req), .ad_ack(ad_ack), .ad_addr(24'h50000 + {8'd0, ad_addr[16:1]}), .ad_data(ad_word),
+        .g32_ena(rom_loaded_sd), .g32_addr(g32_addr_q), .g32_data(gfx32_data),
+        .bg_req(bg_req_q), .bg_ack(bg_ack), .bg_addr(bg_addr_q), .bg_data(bg_data),
+        .ad_req(ad_req_q), .ad_ack(ad_ack), .ad_addr({8'h05, ad_addr_q}), .ad_data(ad_word),
         .dram_dq(dram_dq), .dram_a(dram_a), .dram_ba(dram_ba), .dram_dqm(dram_dqm),
         .dram_ras_n(dram_ras_n), .dram_cas_n(dram_cas_n), .dram_we_n(dram_we_n), .dram_cke(dram_cke)
     );

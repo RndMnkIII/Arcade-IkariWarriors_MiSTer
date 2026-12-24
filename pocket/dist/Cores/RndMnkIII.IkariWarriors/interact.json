@@ -80,6 +80,64 @@
                 ]
             },
             {
+                "name": "Keyboard",
+                "id": 14,
+                "type": "list",
+                "enabled": true,
+                "persist": true,
+                "address": "0xF1000034",
+                "defaultval": 0,
+                "options": [
+                    {
+                        "value": 0,
+                        "name": "P1 + P2 keys"
+                    },
+                    {
+                        "value": 1,
+                        "name": "P1"
+                    },
+                    {
+                        "value": 2,
+                        "name": "P2"
+                    },
+                    {
+                        "value": 3,
+                        "name": "Off"
+                    }
+                ]
+            },
+            {
+                "name": "SNAC pads",
+                "id": 15,
+                "type": "list",
+                "enabled": true,
+                "persist": true,
+                "address": "0xF1000038",
+                "defaultval": 0,
+                "options": [
+                    {
+                        "value": 0,
+                        "name": "Analogizer.bin"
+                    },
+                    {
+                        "value": 1,
+                        "name": "1st > P1"
+                    },
+                    {
+                        "value": 2,
+                        "name": "1st > P2"
+                    },
+                    {
+                        "value": 3,
+                        "name": "1>P1 2>P2"
+                    },
+                    {
+                        "value": 4,
+                        "name": "1>P2 2>P1"
+                    }
+                ]
+            },
+            {
                 "name": "DIP: No kill",
                 "id": 3,
                 "type": "list",

@@ -17,7 +17,8 @@
 //   0x00000000-   ROM image (data slot 1)
 //   0xF0000000    game id (instance JSON): 05 ikari, 06 ikarijp, 10h victroad, 11h dogosoke
 //   0xF1000000-   DIP switches and options (interact.json); F1000008 analog rotation,
-//                 F100000C rotated YPbPr 480i / 480p
+//                 F100000C rotated YPbPr 480i / 480p, F1000034 keyboard players,
+//                 F1000038 SNAC pad players
 //   0xF7000000-   Analogizer settings (analogizer.bin)
 //   0xF8000000-   APF command bridge
 
@@ -310,6 +311,8 @@ reg  [15:0] dsw_74      = 16'hFFFF;
 reg  [1:0]  rotspd_74   = 2'd0;
 reg  [1:0]  anarot_74   = 2'd0;            // 0 off, 1 90 cw, 2 90 ccw
 reg         ypbpr480p_74 = 1'b0;           // rotated YPbPr: 0 480i, 1 480p
+reg  [1:0]  kbdmap_74   = 2'd0;            // PS/2 keyboard, see ikari_keyboard.sv
+reg  [2:0]  padmap_74   = 3'd0;            // 0 analogizer.bin, 1..4 assignment 0..3
 reg  [16:0] hrst_cnt    = 17'd0;            // 1 ms
 wire        hrst_74     = (hrst_cnt != 17'd0);
 
@@ -322,6 +325,8 @@ always @(posedge clk_74a) begin
         32'hF1000004: rotspd_74     <= bridge_wr_data[1:0];          // rotary speed
         32'hF1000008: anarot_74     <= bridge_wr_data[1:0];          // analog rotation
         32'hF100000C: ypbpr480p_74  <= bridge_wr_data[0];            // rotated YPbPr format
+        32'hF1000034: kbdmap_74     <= bridge_wr_data[1:0];          // keyboard players
+        32'hF1000038: padmap_74     <= bridge_wr_data[2:0];          // SNAC pad players
         32'hF1000010: dsw_74[0]     <= bridge_wr_data[0];            // no-kill / invulnerability
         32'hF1000014: dsw_74[1]     <= bridge_wr_data[0];            // fire buttons
         32'hF1000018: dsw_74[3]     <= bridge_wr_data[0];            // lives
@@ -347,6 +352,8 @@ always @(posedge clk_74a) begin
     32'hF1000004: bridge_rd_data <= {30'd0, rotspd_74};
     32'hF1000008: bridge_rd_data <= {30'd0, anarot_74};
     32'hF100000C: bridge_rd_data <= {31'd0, ypbpr480p_74};
+    32'hF1000034: bridge_rd_data <= {30'd0, kbdmap_74};
+    32'hF1000038: bridge_rd_data <= {29'd0, padmap_74};
     32'hF1000010: bridge_rd_data <= {31'd0, dsw_74[0]};
     32'hF1000014: bridge_rd_data <= {31'd0, dsw_74[1]};
     32'hF1000018: bridge_rd_data <= {31'd0, dsw_74[3]};
@@ -525,6 +532,7 @@ reg [1:0]  rotspd_s, rotspd;
 reg        hrst_s, hrst;
 reg [1:0]  anarot_s, anarot;
 reg        ypbpr480p_s, ypbpr480p;
+reg [1:0]  kbdmap_s, kbdmap;
 always @(posedge clk_core) begin
     {game, game_s}     <= {game_s, game_74};
     {dsw, dsw_s}       <= {dsw_s, dsw_74};
@@ -532,6 +540,7 @@ always @(posedge clk_core) begin
     {hrst, hrst_s}     <= {hrst_s, hrst_74};
     {anarot, anarot_s} <= {anarot_s, anarot_74};
     {ypbpr480p, ypbpr480p_s} <= {ypbpr480p_s, ypbpr480p_74};
+    {kbdmap, kbdmap_s} <= {kbdmap_s, kbdmap_74};
 end
 
 // ================================================================= resets
@@ -560,9 +569,18 @@ wire [15:0] k1, k2;
 synch_3 #(.WIDTH(16)) s_k1 (.i(cont1_key_mix[15:0]), .o(k1), .clk(clk_core), .rise(), .fall());
 synch_3 #(.WIDTH(16)) s_k2 (.i(cont2_key_mix[15:0]), .o(k2), .clk(clk_core), .rise(), .fall());
 
+// PS/2 keyboard on the SNAC port: added to whatever else drives each player
+wire        kbd_ena, kbd_code_new;
+wire [7:0]  kbd_code;
+wire [15:0] kbd_p1, kbd_p2;
+ikari_keyboard u_keyboard (
+    .clk(clk_core), .ena(kbd_ena), .code_new(kbd_code_new), .code(kbd_code), .map(kbdmap),
+    .p1(kbd_p1), .p2(kbd_p2)
+);
+
 wire [15:0] player1, player2;
-ikari_player u_p1 (.clk(clk_core), .key(k1), .speed(rotspd), .player(player1));
-ikari_player u_p2 (.clk(clk_core), .key(k2), .speed(rotspd), .player(player2));
+ikari_player u_p1 (.clk(clk_core), .key(k1 | kbd_p1), .speed(rotspd), .player(player1));
+ikari_player u_p2 (.clk(clk_core), .key(k2 | kbd_p2), .speed(rotspd), .player(player2));
 
 // ==================================================================== ROMs
 wire        dl_wr;
@@ -810,6 +828,8 @@ analogizer_layer #(
     .pocket_blank_screen ( ana_pocket_blank ),
 
     .video_type ( ana_video_type ),
+    .kbd_ena ( kbd_ena ), .kbd_code_new ( kbd_code_new ), .kbd_code ( kbd_code ),
+    .assign_ovr_en ( padmap_74 != 3'd0 ), .assign_ovr ( padmap_74[1:0] - 2'd1 ),
     .rot_sel ( rot_sel ), .rot_ce ( rot_ce ), .rot_rgb ( rot_rgb ),
     .rot_hs ( rot_hs ), .rot_vs ( rot_vs ), .rot_cs ( rot_cs ), .rot_de ( rot_de ),
 

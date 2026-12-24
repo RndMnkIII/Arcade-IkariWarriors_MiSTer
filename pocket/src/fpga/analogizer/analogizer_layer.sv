@@ -114,6 +114,15 @@ module analogizer_layer #(
     input  wire        rot_cs,                // composite sync, low = sync
     input  wire        rot_de,
 
+    // ------------------------------------------------- PS/2 keyboard (clk_vid)
+    output wire        kbd_ena,               // the SNAC port is in a PS/2 mode
+    output wire        kbd_code_new,          // rises when kbd_code is a new scan code
+    output wire [7:0]  kbd_code,
+
+    // ------------------------------- SNAC pad assignment from the core menu (clk_74a)
+    input  wire        assign_ovr_en,         // 0: as analogizer.bin says
+    input  wire [1:0]  assign_ovr,            // same codes as the assignment table below
+
     // ---------------------------------------------------- GunCon (clk_vid)
     input  wire        gun_game,              // the loaded game uses guns (quasi-static)
     input  wire        gun_cal_btn,           // calibrate button of the console
@@ -201,6 +210,7 @@ always @(posedge clk_vid) chroma_phase_inc <= pal_flag ? PAL_PHASE_INC : NTSC_PH
 
 assign pocket_blank_screen = pocket_blank_screen_vid & analogizer_ena;
 assign video_type = analogizer_video_type;
+assign kbd_ena = analogizer_ena && snac_game_cont_type >= 5'hC && snac_game_cont_type <= 5'hF;
 
 // ---------------------------------------------------------------------------
 // Analogizer core
@@ -310,8 +320,8 @@ openFPGA_Pocket_Analogizer #(
     // Debug / PS/2 hooks (unused by the arcade cores)
     .DBG_TX                    (                       ),
     .o_stb                     (                       ),
-    .o_ps2_code_new            (                       ),
-    .o_ps2_code                (                       ),
+    .o_ps2_code_new            ( kbd_code_new          ),
+    .o_ps2_code                ( kbd_code              ),
     .o_mouse_valid             (                       ),
     .o_mouse_btn               (                       ),
     .o_mouse_dx                (                       ),
@@ -425,8 +435,9 @@ endfunction
 reg use_p1, use_p2, from2_p1, from2_p2;
 always @* begin
     use_p1 = 1'b0; use_p2 = 1'b0; from2_p1 = 1'b0; from2_p2 = 1'b0;
-    if (ana_ena_74 && cont_type_74 != 5'h0 && !gun_active_74) begin   // a GunCon leaves the Pocket words alone
-        case (cont_assign_74[1:0])
+    // a GunCon or a keyboard without pads (type 0xF) leaves the Pocket words alone
+    if (ana_ena_74 && cont_type_74 != 5'h0 && cont_type_74 != 5'hF && !gun_active_74) begin
+        case (assign_ovr_en ? assign_ovr : cont_assign_74[1:0])
             2'd0:    begin use_p1 = 1'b1; end
             2'd1:    begin use_p2 = 1'b1; end
             2'd2:    begin use_p1 = 1'b1; use_p2 = 1'b1; from2_p2 = 1'b1; end

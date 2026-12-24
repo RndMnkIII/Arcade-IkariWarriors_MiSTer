@@ -764,6 +764,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE core/ikari_memory.sv
 set_global_assignment -name SYSTEMVERILOG_FILE core/ikari_player.sv
 set_global_assignment -name SYSTEMVERILOG_FILE core/ikari_video.sv
 set_global_assignment -name SYSTEMVERILOG_FILE core/ikari_rotate.sv
+set_global_assignment -name SYSTEMVERILOG_FILE core/ikari_keyboard.sv
 set_global_assignment -name QIP_FILE board.qip
 set_global_assignment -name QIP_FILE analogizer/analogizer.qip
 
@@ -812,3 +813,6 @@ set_global_assignment -name NUM_PARALLEL_PROCESSORS 1
 set_instance_assignment -name FAST_INPUT_REGISTER ON -to dram_dq[*]
 # the jtopl shift registers stay in logic: as M10K shift taps their inputs miss hold in the fast corner
 set_global_assignment -name AUTO_SHIFT_REGISTER_RECOGNITION OFF
+# fix hold on the core <-> SDRAM paths too
+set_global_assignment -name OPTIMIZE_HOLD_TIMING "ALL PATHS"
+set_global_assignment -name OPTIMIZE_MULTI_CORNER_TIMING ON

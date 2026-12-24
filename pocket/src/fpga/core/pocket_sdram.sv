@@ -112,7 +112,7 @@ module pocket_sdram #(
             end else if (g32_pending) begin
                 client <= C_G32;
                 g32_cur <= g32_addr;
-                open_row(G32_BASE + {7'd0, g32_addr, 1'b0});
+                open_row(G32_BASE | {7'd0, g32_addr, 1'b0});   // G32_BASE is 2^17: no carry
                 state <= S_READ;
             end else if (bg_req != bg_ack) begin
                 client <= C_BG; tag <= bg_req;
