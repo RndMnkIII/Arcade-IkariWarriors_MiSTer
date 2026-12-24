@@ -12,11 +12,20 @@ Follow any core updates and news on my Twitter acount [@RndMnkIII](https://twitt
 This core as beta release will be published as independet core. Finally will be unified with the SNK Triple Z80 Core. For a list of games intended to work with the SNK Triple Z80 Core see:
 [https://github.com/mamedev/mame/blob/master/src/mame/drivers/snk.cpp](https://github.com/mamedev/mame/blob/master/src/mame/drivers/snk.cpp).  
 
+## Authorship
+The recreation of the Ikari Warriors arcade hardware in this repository is **100% the original development of @RndMnkIII** (Francisco Javier Fuentes Moreno), with two exceptions that are not covered by that statement:
+* The Yamaha MSX-AUDIO chip (Y8950, with its ADPCM) used by Victory Road: `rtl/y8950/`. Its FM part is JTOPL by Jose Tejada.
+* The adaptation to the Analogue Pocket and Analogizer: `pocket/`.
+
+The reusable third-party components used by the project (Z80 CPU, OPL sound core, parts of the TTL library, framework modules) belong to their respective authors, listed in [Third party cores](#third-party-cores) and in the header of each source file.
+
 ## Third party cores
 * Based on [https://github.com/antoniovillena/MiSTer_DB9/blob/master/Cores/AtariST_MiSTer/sys/joydb15.v](joydb15.v) by Aitor Pelaez (NeuroRulez).
 * Daniel Wallner T80 core [jesus@opencores.org](https://opencores.org/projects/t80).
 * JTOPL FPGA Clone of Yamaha OPL hardware by Jose Tejada, @topapate [(https://github.com/jotego/jtopl)](https://github.com/jotego/jtopl).
 * Based on Tim Rudy 7400 TTL library [https://github.com/TimRudy/ice-chips-verilog](https://github.com/TimRudy/ice-chips-verilog).
+* `pause.v` by Jim Gregory, `rom_loader.sv` by Kitrinx and `sdram.sv` by Sorgelig (MiSTer), and the MiSTer framework in `sys/`.
+* Analogue Pocket: Analogue Pocket Framework (APF) by Analogue; `data_loader.sv`, `sound_i2s.sv` and `sync_fifo.sv` by Adam Gastineau (agg23). The Analogizer modules credit their authors in their headers.
 
 ## Instructions:
 Two players can participate in this game simultaneously. Ikari Warriors/Victory Road use rotary joysticks: those which could be rotated in addition to being pushed in eight directions. The game also featured two buttons, one for the standard gun and another for lobbing grenades. It allowed two players to play cooperatively, side by side and to use vehicles (tank).
