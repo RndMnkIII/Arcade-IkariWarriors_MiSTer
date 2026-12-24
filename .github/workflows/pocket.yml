@@ -30,6 +30,8 @@ jobs:
         run: sim/pocket_rotate/run.sh
       - name: PS/2 keyboard
         run: sim/pocket_keyboard/run.sh
+      - name: Game speed
+        run: sim/pocket_speed/run.sh
 
   build:
     name: Quartus 21.1 + timing
@@ -64,6 +66,9 @@ jobs:
         run: |
           o=pocket/src/fpga/output_files
           python3 pocket/tools/annotate.py notice "Fitter summary" $o/ap_core.fit.summary
+
+      - name: Report PLL
+        run: python3 pocket/tools/annotate.py notice "PLL" pocket/src/fpga/output_files/ap_core.fit.rpt "M Counter|N Counter|C Counter|Fraction|VCO|Output Clock Freq|PLL Mode|PLL Type"
 
       - name: Timing
         id: timing

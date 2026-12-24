@@ -765,6 +765,9 @@ set_global_assignment -name SYSTEMVERILOG_FILE core/ikari_player.sv
 set_global_assignment -name SYSTEMVERILOG_FILE core/ikari_video.sv
 set_global_assignment -name SYSTEMVERILOG_FILE core/ikari_rotate.sv
 set_global_assignment -name SYSTEMVERILOG_FILE core/ikari_keyboard.sv
+set_global_assignment -name SYSTEMVERILOG_FILE core/ikari_speed.sv
+set_global_assignment -name VERILOG_FILE ../../../sys/pll_cfg/altera_pll_reconfig_top.v
+set_global_assignment -name VERILOG_FILE ../../../sys/pll_cfg/altera_pll_reconfig_core.v
 set_global_assignment -name QIP_FILE board.qip
 set_global_assignment -name QIP_FILE analogizer/analogizer.qip
 

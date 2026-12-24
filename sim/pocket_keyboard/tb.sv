@@ -5,7 +5,6 @@ module tb;
     always #10 clk = ~clk;
     reg ena = 1, code_new = 1;
     reg [7:0] code = 0;
-    reg [1:0] map = 0;
     wire [15:0] p1, p2;
     ikari_keyboard dut (.*);
     integer errors = 0;
@@ -29,10 +28,8 @@ module tb;
         send(8'hE0); send(8'hF0); send(8'h75); expect_(16'h0010, 16'h0010);  // up released
         send(8'hF0); send(8'h14); send(8'hF0); send(8'h1C); expect_(16'h0000, 16'h0000);
         send(8'h16); send(8'h2E); send(8'h1A); send(8'h22); expect_(16'hC300, 16'h0000);
-        map = 1;                              expect_(16'hC300, 16'h0000);
-        map = 2;                              expect_(16'h0000, 16'hC300);
-        map = 3;                              expect_(16'h0000, 16'h0000);
-        map = 0; ena = 0;                     expect_(16'h0000, 16'h0000);
+        send(8'h1E);                          expect_(16'hC300, 16'h8000);   // 2
+        ena = 0;                              expect_(16'h0000, 16'h0000);
         ena = 1;                              expect_(16'h0000, 16'h0000);
         $display("%s", errors ? "FAIL" : "PASS");
         if (errors) $fatal(1);

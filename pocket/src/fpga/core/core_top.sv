@@ -7,18 +7,18 @@
 // to the Pocket.
 //
 // CLOCKS
-//   clk_core      52.26 MHz game board (game at 59.94 Hz: NTSC field rate)
-//   clk_sdram    104.53 MHz pocket_sdram
-//   clk_sdram_ps 104.53 MHz 180 deg, forwarded to dram_clk
-//   clk_vid        6.53 MHz APF video bus (and 90 deg for the video DDR)
+//   clk_core      53.6 or 52.26 MHz game board ("Game speed": 61.47 or 59.94 Hz)
+//   clk_sdram    2 x clk_core, pocket_sdram
+//   clk_sdram_ps 2 x clk_core, 180 deg, forwarded to dram_clk
+//   clk_vid      clk_core / 8, APF video bus (and 90 deg for the video DDR)
 //   clk_74a      74.25 MHz  APF bridge, pads, I2S
 //
 // BRIDGE MAP
 //   0x00000000-   ROM image (data slot 1)
 //   0xF0000000    game id (instance JSON): 05 ikari, 06 ikarijp, 10h victroad, 11h dogosoke
 //   0xF1000000-   DIP switches and options (interact.json); F1000008 analog rotation,
-//                 F100000C rotated YPbPr 480i / 480p, F1000034 keyboard players,
-//                 F1000038 SNAC pad players
+//                 F100000C rotated YPbPr 480i / 480p, F1000038 SNAC pad players,
+//                 F100003C game speed
 //   0xF7000000-   Analogizer settings (analogizer.bin)
 //   0xF8000000-   APF command bridge
 
@@ -278,6 +278,35 @@ assign vpll_feed = 1'bZ;
 wire clk_core, clk_sdram, clk_sdram_ps, clk_vid, clk_vid90;
 wire pll_core_locked;
 
+// ---- game speed (PLL reconfiguration, clk_74a)
+wire [63:0] pll_to, pll_from;
+wire        mgmt_reset, mgmt_write, mgmt_waitrequest, speed_busy, speed_native;
+wire [5:0]  mgmt_address;
+wire [31:0] mgmt_writedata;
+wire        pll_locked_speed;
+synch_3 s_lockspd (.i(pll_core_locked), .o(pll_locked_speed), .clk(clk_74a), .rise(), .fall());
+
+ikari_speed #(
+    .K_NATIVE ( 32'd2845958127 ),   // mf_pllbase: M = 8, VCO = 12 x core
+    .K_NTSC   ( 32'd1918520069 )
+) u_speed (
+    .clk ( clk_74a ), .locked ( pll_locked_speed ), .want_native ( native_74 ),
+    .native ( speed_native ), .busy ( speed_busy ),
+    .mgmt_reset ( mgmt_reset ), .mgmt_write ( mgmt_write ), .mgmt_address ( mgmt_address ),
+    .mgmt_writedata ( mgmt_writedata ), .mgmt_waitrequest ( mgmt_waitrequest )
+);
+
+altera_pll_reconfig_top #(
+    .device_family ( "Cyclone V" ),
+    .ENABLE_MIF    ( 0 )
+) u_pll_reconfig (
+    .mgmt_clk ( clk_74a ), .mgmt_reset ( mgmt_reset ),
+    .reconfig_to_pll ( pll_to ), .reconfig_from_pll ( pll_from ),
+    .mgmt_readdata (), .mgmt_waitrequest ( mgmt_waitrequest ), .mgmt_address ( mgmt_address ),
+    .mgmt_read ( 1'b0 ), .mgmt_write ( mgmt_write ), .mgmt_writedata ( mgmt_writedata ),
+    .mgmt_byteenable ( 4'b0000 )
+);
+
 mf_pllbase mp1 (
     .refclk   ( clk_74a ),
     .rst      ( 1'b0 ),
@@ -286,7 +315,9 @@ mf_pllbase mp1 (
     .outclk_2 ( clk_sdram_ps ),
     .outclk_3 ( clk_vid ),
     .outclk_4 ( clk_vid90 ),
-    .locked   ( pll_core_locked )
+    .locked   ( pll_core_locked ),
+    .reconfig_to_pll   ( pll_to ),
+    .reconfig_from_pll ( pll_from )
 );
 
 pin_ddio_clk u_sdram_clk (
@@ -300,6 +331,8 @@ wire pll_core_locked_s;                     // clk_74a
 synch_3 s_lock74 (.i(pll_core_locked), .o(pll_core_locked_s), .clk(clk_74a), .rise(), .fall());
 wire locked_sd;
 synch_3 s_locksd (.i(pll_core_locked), .o(locked_sd), .clk(clk_sdram), .rise(), .fall());
+wire speed_busy_sd;
+synch_3 s_busysd (.i(speed_busy), .o(speed_busy_sd), .clk(clk_sdram), .rise(), .fall());
 
 // ================================================================== bridge
 wire [31:0] cmd_bridge_rd_data;
@@ -311,7 +344,7 @@ reg  [15:0] dsw_74      = 16'hFFFF;
 reg  [1:0]  rotspd_74   = 2'd0;
 reg  [1:0]  anarot_74   = 2'd0;            // 0 off, 1 90 cw, 2 90 ccw
 reg         ypbpr480p_74 = 1'b0;           // rotated YPbPr: 0 480i, 1 480p
-reg  [1:0]  kbdmap_74   = 2'd0;            // PS/2 keyboard, see ikari_keyboard.sv
+reg         native_74   = 1'b0;           // game speed: 0 NTSC 59.94 Hz, 1 native 61.47 Hz
 reg  [2:0]  padmap_74   = 3'd0;            // 0 analogizer.bin, 1..4 assignment 0..3
 reg  [16:0] hrst_cnt    = 17'd0;            // 1 ms
 wire        hrst_74     = (hrst_cnt != 17'd0);
@@ -325,7 +358,7 @@ always @(posedge clk_74a) begin
         32'hF1000004: rotspd_74     <= bridge_wr_data[1:0];          // rotary speed
         32'hF1000008: anarot_74     <= bridge_wr_data[1:0];          // analog rotation
         32'hF100000C: ypbpr480p_74  <= bridge_wr_data[0];            // rotated YPbPr format
-        32'hF1000034: kbdmap_74     <= bridge_wr_data[1:0];          // keyboard players
+        32'hF100003C: native_74     <= bridge_wr_data[0];            // game speed
         32'hF1000038: padmap_74     <= bridge_wr_data[2:0];          // SNAC pad players
         32'hF1000010: dsw_74[0]     <= bridge_wr_data[0];            // no-kill / invulnerability
         32'hF1000014: dsw_74[1]     <= bridge_wr_data[0];            // fire buttons
@@ -352,7 +385,7 @@ always @(posedge clk_74a) begin
     32'hF1000004: bridge_rd_data <= {30'd0, rotspd_74};
     32'hF1000008: bridge_rd_data <= {30'd0, anarot_74};
     32'hF100000C: bridge_rd_data <= {31'd0, ypbpr480p_74};
-    32'hF1000034: bridge_rd_data <= {30'd0, kbdmap_74};
+    32'hF100003C: bridge_rd_data <= {31'd0, native_74};
     32'hF1000038: bridge_rd_data <= {29'd0, padmap_74};
     32'hF1000010: bridge_rd_data <= {31'd0, dsw_74[0]};
     32'hF1000014: bridge_rd_data <= {31'd0, dsw_74[1]};
@@ -373,7 +406,7 @@ wire            status_boot_done  = pll_core_locked_s;
 wire            mem_ready;
 wire            mem_ready_74;
 synch_3 s_memrdy74 (.i(mem_ready), .o(mem_ready_74), .clk(clk_74a), .rise(), .fall());
-wire            status_setup_done = pll_core_locked_s & mem_ready_74;
+wire            status_setup_done = pll_core_locked_s & mem_ready_74 & ~speed_busy;
 wire            reset_n;
 wire            status_running    = reset_n;
 
@@ -532,7 +565,6 @@ reg [1:0]  rotspd_s, rotspd;
 reg        hrst_s, hrst;
 reg [1:0]  anarot_s, anarot;
 reg        ypbpr480p_s, ypbpr480p;
-reg [1:0]  kbdmap_s, kbdmap;
 always @(posedge clk_core) begin
     {game, game_s}     <= {game_s, game_74};
     {dsw, dsw_s}       <= {dsw_s, dsw_74};
@@ -540,11 +572,12 @@ always @(posedge clk_core) begin
     {hrst, hrst_s}     <= {hrst_s, hrst_74};
     {anarot, anarot_s} <= {anarot_s, anarot_74};
     {ypbpr480p, ypbpr480p_s} <= {ypbpr480p_s, ypbpr480p_74};
-    {kbdmap, kbdmap_s} <= {kbdmap_s, kbdmap_74};
 end
 
 // ================================================================= resets
-wire locked_core, reset_n_core, allcomplete_core, inmenu_core;
+wire locked_core, reset_n_core, allcomplete_core, inmenu_core, speed_busy_core, native_core;
+synch_3 s_busyc (.i(speed_busy), .o(speed_busy_core), .clk(clk_core), .rise(), .fall());
+synch_3 s_natc (.i(speed_native), .o(native_core), .clk(clk_core), .rise(), .fall());
 synch_3 s_lockc (.i(pll_core_locked), .o(locked_core), .clk(clk_core), .rise(), .fall());
 synch_3 s_rstnc (.i(reset_n), .o(reset_n_core), .clk(clk_core), .rise(), .fall());
 synch_3 s_allcc (.i(dataslot_allcomplete), .o(allcomplete_core), .clk(clk_core), .rise(), .fall());
@@ -560,7 +593,7 @@ always @(posedge clk_core) begin
 end
 
 reg core_reset = 1'b1;
-always @(posedge clk_core) core_reset <= ~locked_core | ~reset_n_core | ~rom_loaded | hrst;
+always @(posedge clk_core) core_reset <= ~locked_core | ~reset_n_core | ~rom_loaded | hrst | speed_busy_core;
 
 // ================================================================== inputs
 wire [31:0] cont1_key_mix, cont2_key_mix;   // Pocket pads mixed with SNAC (Analogizer)
@@ -574,7 +607,7 @@ wire        kbd_ena, kbd_code_new;
 wire [7:0]  kbd_code;
 wire [15:0] kbd_p1, kbd_p2;
 ikari_keyboard u_keyboard (
-    .clk(clk_core), .ena(kbd_ena), .code_new(kbd_code_new), .code(kbd_code), .map(kbdmap),
+    .clk(clk_core), .ena(kbd_ena), .code_new(kbd_code_new), .code(kbd_code),
     .p1(kbd_p1), .p2(kbd_p2)
 );
 
@@ -618,7 +651,7 @@ wire        adpcm_req, adpcm_ack;
 wire [7:0]  adpcm_data;
 
 ikari_memory u_memory (
-    .clk ( clk_core ), .clk_sdram ( clk_sdram ), .pll_locked ( locked_sd ),
+    .clk ( clk_core ), .clk_sdram ( clk_sdram ), .pll_locked ( locked_sd & ~speed_busy_sd ),
     .sdram_ready ( mem_ready ), .rom_loaded ( rom_loaded ),
     .dl_wr ( dl_wr ), .dl_addr ( dl_addr ), .dl_data ( dl_data ),
     .gfx16_addr ( gfx16_addr ), .gfx16_data ( gfx16_data ),
@@ -802,7 +835,9 @@ analogizer_layer #(
     .MASTER_CLK_FREQ  ( 52_263_896 ),
     .LINE_LENGTH      ( 288 ),
     .NTSC_PHASE_INC   ( 40'd75305366478 ),   // 3.579545 MHz * 2^40 / 52.263896 MHz
-    .PAL_PHASE_INC    ( 40'd93273095435 ),  // 4.433619 MHz * 2^40 / 52.263896 MHz
+    .PAL_PHASE_INC    ( 40'd93273095435 ),   // 4.433619 MHz * 2^40 / 52.263896 MHz
+    .NTSC_PHASE_INC_ALT ( 40'd73428196822 ),   // the same at 53.6 MHz (native speed)
+    .PAL_PHASE_INC_ALT  ( 40'd90948053053 ),
     .COLORBURST_RANGE ( {7'd44, 10'd217, 10'd261} ),
     .CONFIG_SLOT_ID   ( 16'd10 ),
     .CONFIG_ADDR      ( 8'hF7 ),
@@ -828,6 +863,7 @@ analogizer_layer #(
     .pocket_blank_screen ( ana_pocket_blank ),
 
     .video_type ( ana_video_type ),
+    .alt_clk ( native_core ),
     .kbd_ena ( kbd_ena ), .kbd_code_new ( kbd_code_new ), .kbd_code ( kbd_code ),
     .assign_ovr_en ( padmap_74 != 3'd0 ), .assign_ovr ( padmap_74[1:0] - 2'd1 ),
     .rot_sel ( rot_sel ), .rot_ce ( rot_ce ), .rot_rgb ( rot_rgb ),

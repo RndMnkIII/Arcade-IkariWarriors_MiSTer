@@ -46,6 +46,8 @@ module analogizer_layer #(
     parameter integer LINE_LENGTH      = 320,         // visible pixels per line (scandoubler)
     parameter [39:0]  NTSC_PHASE_INC   = 40'd0,       // round(315e6/88 * 2^40 / MASTER_CLK_FREQ)
     parameter [39:0]  PAL_PHASE_INC    = 40'd0,       // round(4433618.75 * 2^40 / MASTER_CLK_FREQ)
+    parameter [39:0]  NTSC_PHASE_INC_ALT = NTSC_PHASE_INC,  // used while alt_clk
+    parameter [39:0]  PAL_PHASE_INC_ALT  = PAL_PHASE_INC,
     parameter [26:0]  COLORBURST_RANGE = {7'd40, 10'd200, 10'd240}, // {start, NTSC end, PAL end} in clk_vid cycles
     parameter [15:0]  CONFIG_SLOT_ID   = 16'd10,      // data.json id of analogizer.bin
     parameter [7:0]   CONFIG_ADDR      = 8'hF7,       // data.json address 0xF7000000
@@ -103,6 +105,8 @@ module analogizer_layer #(
     input  wire        vblank,                // active high
 
     output wire        pocket_blank_screen,   // clk_vid domain, quasi-static: blank the Pocket LCD
+
+    input  wire        alt_clk,               // clk_vid runs at its other frequency (quasi-static)
 
     // ------------------------------------------- rotated video (clk_vid)
     output wire [3:0]  video_type,            // Analogizer video type in use
@@ -206,7 +210,8 @@ wire       pocket_blank_screen_vid;
 
 wire       pal_flag = (analogizer_video_type == 4'h4);
 reg [39:0] chroma_phase_inc = 40'd0;
-always @(posedge clk_vid) chroma_phase_inc <= pal_flag ? PAL_PHASE_INC : NTSC_PHASE_INC;
+always @(posedge clk_vid) chroma_phase_inc <= pal_flag ? (alt_clk ? PAL_PHASE_INC_ALT : PAL_PHASE_INC)
+                                                         : (alt_clk ? NTSC_PHASE_INC_ALT : NTSC_PHASE_INC);
 
 assign pocket_blank_screen = pocket_blank_screen_vid & analogizer_ena;
 assign video_type = analogizer_video_type;
@@ -436,7 +441,10 @@ reg use_p1, use_p2, from2_p1, from2_p2;
 always @* begin
     use_p1 = 1'b0; use_p2 = 1'b0; from2_p1 = 1'b0; from2_p2 = 1'b0;
     // a GunCon or a keyboard without pads (type 0xF) leaves the Pocket words alone
-    if (ana_ena_74 && cont_type_74 != 5'h0 && cont_type_74 != 5'hF && !gun_active_74) begin
+    // keyboard with one NES / SNES pad (types 0xC, 0xD): the pad is always player 2
+    if (ana_ena_74 && (cont_type_74 == 5'hC || cont_type_74 == 5'hD)) begin
+        use_p2 = 1'b1;
+    end else if (ana_ena_74 && cont_type_74 != 5'h0 && cont_type_74 != 5'hF && !gun_active_74) begin
         case (assign_ovr_en ? assign_ovr : cont_assign_74[1:0])
             2'd0:    begin use_p1 = 1'b1; end
             2'd1:    begin use_p2 = 1'b1; end

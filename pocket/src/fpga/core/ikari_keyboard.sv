@@ -6,8 +6,7 @@
 //            up down left right  shot    grenade  rotate L/R  start  coin
 //   P1 keys  arrows              L Ctrl  L Alt    Z  X        1      5
 //   P2 keys  R  F    D    G      A       S        Q  W        2      6
-// map: 0 both sets (P1 keys to player 1, P2 keys to player 2), 1 P1 keys to player 1,
-//      2 P1 keys to player 2, 3 keyboard off.
+// P1 keys drive player 1 and P2 keys player 2, on top of any pad of that player.
 // Outputs use the Pocket controller bit layout.
 `default_nettype none
 
@@ -16,7 +15,6 @@ module ikari_keyboard (
     input  wire        ena,          // the SNAC port is in a PS/2 mode
     input  wire        code_new,     // level from ps2_keyboard: rises when a code is ready
     input  wire [7:0]  code,
-    input  wire [1:0]  map,
     output reg  [15:0] p1 = 16'd0,
     output reg  [15:0] p2 = 16'd0
 );
@@ -64,8 +62,8 @@ module ikari_keyboard (
                 endcase
             end
         end
-        p1 <= (map == 2'd0 || map == 2'd1) ? k1 : 16'd0;
-        p2 <= map == 2'd0 ? k2 : map == 2'd2 ? k1 : 16'd0;
+        p1 <= k1;
+        p2 <= k2;
     end
 endmodule
 
