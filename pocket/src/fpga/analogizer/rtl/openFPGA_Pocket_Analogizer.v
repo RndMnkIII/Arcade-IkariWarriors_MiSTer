@@ -89,6 +89,15 @@ module openFPGA_Pocket_Analogizer #(parameter MASTER_CLK_FREQ=50_000_000, parame
 	input  wire Vblank,
 	input  wire Hsync,
 	input  wire Vsync,
+	// Modified 2026-12-24 by Javier (RndMnkIII), IkariWarriors: a second video source with its own
+	// timing (rotated frame buffer) for RGBS, YPbPr and the SVGA modes
+	input  wire        i_rot_sel,
+	input  wire        i_rot_ce,
+	input  wire [23:0] i_rot_rgb,
+	input  wire        i_rot_hs,
+	input  wire        i_rot_vs,
+	input  wire        i_rot_cs,
+	input  wire        i_rot_de,
 
 	//openFPGA Bridge interface
 	input wire bridge_endian_little,
@@ -366,15 +375,22 @@ end
 	wire Hblank_Sd, Vblank_Sd ;
 	wire BLANKn_SD = ~(Hblank_Sd || Vblank_Sd) ;
 
+	// what RGBS and YPbPr show: the native picture or the rotated one
+	wire [7:0] OUT_R = i_rot_sel ? i_rot_rgb[23:16] : R_fix;
+	wire [7:0] OUT_G = i_rot_sel ? i_rot_rgb[15:8]  : G_fix;
+	wire [7:0] OUT_B = i_rot_sel ? i_rot_rgb[7:0]   : B_fix;
+	wire OUT_DE = i_rot_sel ? i_rot_de : ANALOGIZER_DE;
+	wire OUT_CSYNC = i_rot_sel ? i_rot_cs : ANALOGIZER_CSYNC;
+
 	always @(*) begin
 		case(analogizer_video_type)
 			4'h0: begin //RGBS
-				Rout = R_fix[7:2]&{6{ANALOGIZER_DE}};
-				Gout = G_fix[7:2]&{6{ANALOGIZER_DE}};
-				Bout = B_fix[7:2]&{6{ANALOGIZER_DE}};
-				HsyncOut = ANALOGIZER_CSYNC;
+				Rout = OUT_R[7:2]&{6{OUT_DE}};
+				Gout = OUT_G[7:2]&{6{OUT_DE}};
+				Bout = OUT_B[7:2]&{6{OUT_DE}};
+				HsyncOut = OUT_CSYNC;
 				VsyncOut = 1'b1;
-				BLANKnOut = ANALOGIZER_DE;
+				BLANKnOut = OUT_DE;
 			end
 			4'h3, 4'h4: begin// Y/C Modes works for Analogizer R1, R2 Adapters
 				Rout = yc_o[23:18];
@@ -424,9 +440,9 @@ end
 	(
 		.clk(video_clk),
 		.ypbpr_en(1'b1),
-		.csync(ANALOGIZER_CSYNC),
-		.de(ANALOGIZER_DE),
-		.din({R_fix[7:0],G_fix[7:0],B_fix[7:0]}), //24 bits input
+		.csync(OUT_CSYNC),
+		.de(OUT_DE),
+		.din({OUT_R,OUT_G,OUT_B}), //24 bits input
 		.dout({PrOut,Yout,PbOut}), //24 bits output
 		.csync_o(YPbPr_sync),
 		.de_o(YPbPr_blank)
@@ -485,15 +501,15 @@ end
 	reg CE_PIX_SL, DE_SL ;
 
 	always @(posedge video_clk) begin
-		Hsync_SL <= (scandoubler) ? Hsync_Sd : HS;
-		Vsync_SL <= (scandoubler) ? Vsync_Sd : VS;
-		Hblank_SL <= (scandoubler) ? Hblank_Sd : HBL;
-		Vblank_SL <= (scandoubler) ? Vblank_Sd : VBL;
-		R_SL <= (scandoubler) ? R_Sd    : {R_fix[7:0]&{8{ANALOGIZER_DE}}};
-		G_SL <= (scandoubler) ? G_Sd    : {G_fix[7:0]&{8{ANALOGIZER_DE}}};
-		B_SL <= (scandoubler) ? B_Sd    : {B_fix[7:0]&{8{ANALOGIZER_DE}}};
-		CE_PIX_SL <= (scandoubler) ? ce_pix_Sd : CE;
-		DE_SL <= ANALOGIZER_DE;
+		Hsync_SL <= i_rot_sel ? i_rot_hs : (scandoubler) ? Hsync_Sd : HS;
+		Vsync_SL <= i_rot_sel ? i_rot_vs : (scandoubler) ? Vsync_Sd : VS;
+		Hblank_SL <= i_rot_sel ? ~i_rot_de : (scandoubler) ? Hblank_Sd : HBL;
+		Vblank_SL <= i_rot_sel ? ~i_rot_de : (scandoubler) ? Vblank_Sd : VBL;
+		R_SL <= i_rot_sel ? i_rot_rgb[23:16] & {8{i_rot_de}} : (scandoubler) ? R_Sd    : {R_fix[7:0]&{8{ANALOGIZER_DE}}};
+		G_SL <= i_rot_sel ? i_rot_rgb[15:8]  & {8{i_rot_de}} : (scandoubler) ? G_Sd    : {G_fix[7:0]&{8{ANALOGIZER_DE}}};
+		B_SL <= i_rot_sel ? i_rot_rgb[7:0]   & {8{i_rot_de}} : (scandoubler) ? B_Sd    : {B_fix[7:0]&{8{ANALOGIZER_DE}}};
+		CE_PIX_SL <= i_rot_sel ? i_rot_ce : (scandoubler) ? ce_pix_Sd : CE;
+		DE_SL <= i_rot_sel ? i_rot_de : ANALOGIZER_DE;
 	end
 
 

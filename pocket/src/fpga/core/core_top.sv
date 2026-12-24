@@ -7,16 +7,17 @@
 // to the Pocket.
 //
 // CLOCKS
-//   clk_core      53.6 MHz  game board
-//   clk_sdram    107.2 MHz  pocket_sdram
-//   clk_sdram_ps 107.2 MHz  180 deg, forwarded to dram_clk
-//   clk_vid        6.7 MHz  APF video bus (and 90 deg for the video DDR)
+//   clk_core      52.26 MHz game board (game at 59.94 Hz: NTSC field rate)
+//   clk_sdram    104.53 MHz pocket_sdram
+//   clk_sdram_ps 104.53 MHz 180 deg, forwarded to dram_clk
+//   clk_vid        6.53 MHz APF video bus (and 90 deg for the video DDR)
 //   clk_74a      74.25 MHz  APF bridge, pads, I2S
 //
 // BRIDGE MAP
 //   0x00000000-   ROM image (data slot 1)
 //   0xF0000000    game id (instance JSON): 05 ikari, 06 ikarijp, 10h victroad, 11h dogosoke
-//   0xF1000000-   DIP switches and options (interact.json)
+//   0xF1000000-   DIP switches and options (interact.json); F1000008 analog rotation,
+//                 F100000C rotated YPbPr 480i / 480p
 //   0xF7000000-   Analogizer settings (analogizer.bin)
 //   0xF8000000-   APF command bridge
 
@@ -265,30 +266,7 @@ assign port_tran_sck_dir = 1'b0;    // clock direction can change
 assign port_tran_sd = 1'bz;
 assign port_tran_sd_dir = 1'b0;     // SD is input and not used
 
-// PSRAM: unused (reserved for the rotation frame buffer)
-assign cram0_a = 'h0;
-assign cram0_dq = {16{1'bZ}};
-assign cram0_clk = 0;
-assign cram0_adv_n = 1;
-assign cram0_cre = 0;
-assign cram0_ce0_n = 1;
-assign cram0_ce1_n = 1;
-assign cram0_oe_n = 1;
-assign cram0_we_n = 1;
-assign cram0_ub_n = 1;
-assign cram0_lb_n = 1;
-
-assign cram1_a = 'h0;
-assign cram1_dq = {16{1'bZ}};
-assign cram1_clk = 0;
-assign cram1_adv_n = 1;
-assign cram1_cre = 0;
-assign cram1_ce0_n = 1;
-assign cram1_ce1_n = 1;
-assign cram1_oe_n = 1;
-assign cram1_we_n = 1;
-assign cram1_ub_n = 1;
-assign cram1_lb_n = 1;
+// PSRAM: the rotation frame buffer of the Analogizer output (ROTATE_FB, below)
 
 assign dbg_tx = 1'bZ;
 assign user1 = 1'bZ;
@@ -330,6 +308,8 @@ wire [31:0] cmd_bridge_rd_data;
 reg  [7:0]  game_74     = 8'h05;
 reg  [15:0] dsw_74      = 16'hFFFF;
 reg  [1:0]  rotspd_74   = 2'd0;
+reg  [1:0]  anarot_74   = 2'd0;            // 0 off, 1 90 cw, 2 90 ccw
+reg         ypbpr480p_74 = 1'b0;           // rotated YPbPr: 0 480i, 1 480p
 reg  [16:0] hrst_cnt    = 17'd0;            // 1 ms
 wire        hrst_74     = (hrst_cnt != 17'd0);
 
@@ -340,6 +320,8 @@ always @(posedge clk_74a) begin
         32'hF0000000: game_74       <= bridge_wr_data[7:0];
         32'hF1000000: hrst_cnt      <= 17'd74250;                    // Reset
         32'hF1000004: rotspd_74     <= bridge_wr_data[1:0];          // rotary speed
+        32'hF1000008: anarot_74     <= bridge_wr_data[1:0];          // analog rotation
+        32'hF100000C: ypbpr480p_74  <= bridge_wr_data[0];            // rotated YPbPr format
         32'hF1000010: dsw_74[0]     <= bridge_wr_data[0];            // no-kill / invulnerability
         32'hF1000014: dsw_74[1]     <= bridge_wr_data[0];            // fire buttons
         32'hF1000018: dsw_74[3]     <= bridge_wr_data[0];            // lives
@@ -363,6 +345,8 @@ always @(posedge clk_74a) begin
     casez (bridge_addr)
     32'hF0000000: bridge_rd_data <= {24'd0, game_74};
     32'hF1000004: bridge_rd_data <= {30'd0, rotspd_74};
+    32'hF1000008: bridge_rd_data <= {30'd0, anarot_74};
+    32'hF100000C: bridge_rd_data <= {31'd0, ypbpr480p_74};
     32'hF1000010: bridge_rd_data <= {31'd0, dsw_74[0]};
     32'hF1000014: bridge_rd_data <= {31'd0, dsw_74[1]};
     32'hF1000018: bridge_rd_data <= {31'd0, dsw_74[3]};
@@ -533,17 +517,21 @@ core_bridge_cmd icb (
 );
 
 
-// ========================================================= settings -> 53.6
+// ========================================================= settings -> core
 // Quasi-static values: two registers are enough.
 reg [7:0]  game_s, game;
 reg [15:0] dsw_s, dsw;
 reg [1:0]  rotspd_s, rotspd;
 reg        hrst_s, hrst;
+reg [1:0]  anarot_s, anarot;
+reg        ypbpr480p_s, ypbpr480p;
 always @(posedge clk_core) begin
     {game, game_s}     <= {game_s, game_74};
     {dsw, dsw_s}       <= {dsw_s, dsw_74};
     {rotspd, rotspd_s} <= {rotspd_s, rotspd_74};
     {hrst, hrst_s}     <= {hrst_s, hrst_74};
+    {anarot, anarot_s} <= {anarot_s, anarot_74};
+    {ypbpr480p, ypbpr480p_s} <= {ypbpr480p_s, ypbpr480p_74};
 end
 
 // ================================================================= resets
@@ -672,16 +660,83 @@ RGB4bit_LUT u_lut_b (.COL_4BIT(b4), .COL_8BIT(b8));
 // one sample of everything per pixel
 reg        px_ce = 1'b0, px_hs = 1'b0, px_vs = 1'b0, px_hb = 1'b1, px_vb = 1'b1;
 reg [23:0] px_rgb = 24'd0;
+reg [11:0] px_rgb4 = 12'd0;
 always @(posedge clk_core) begin
     px_ce <= ce_pix;
     if (ce_pix) begin
         px_rgb <= {r8, g8, b8};
+        px_rgb4 <= {r4, g4, b4};
         px_hs  <= hs;
         px_vs  <= vs;
         px_hb  <= hblank;
         px_vb  <= vblank_core;
     end
 end
+
+// ================================================== rotated Analogizer video
+// 90 degree rotation for the analog output only (Pocket screen and Dock rotate with the
+// openFPGA scaler). ROTATE_FB = 0 leaves the PSRAMs unused. Rotated when "Analog rotate"
+// is on and the Analogizer video type is
+//   0 RGBS        480i                      2 YPbPr   480i or 480p (menu)
+//   5..9 SVGA     640x480 (without rotation: the 31 kHz scandoubler)
+// RGsB and Y/C are always the native, unrotated picture.
+parameter ROTATE_FB = 1;
+
+wire [3:0]  ana_video_type;
+wire        rot_sel, rot_ce, rot_hs, rot_vs, rot_cs, rot_de;
+wire [23:0] rot_rgb;
+
+assign cram0_clk = 0;
+assign cram0_cre = 0;
+assign cram0_ce1_n = 1;
+assign cram1_clk = 0;
+assign cram1_cre = 0;
+assign cram1_ce1_n = 1;
+
+generate if (ROTATE_FB) begin : g_rotate
+    wire rot_type = ana_video_type == 4'd0 || ana_video_type == 4'd2 ||
+                    (ana_video_type >= 4'd5 && ana_video_type <= 4'd9);
+    reg       rot_ena = 1'b0, rot_ccw = 1'b0;
+    reg [1:0] rot_mode = 2'd0;
+    always @(posedge clk_core) begin
+        rot_ena  <= anarot != 2'd0 && rot_type;
+        rot_ccw  <= anarot == 2'd2;
+        rot_mode <= ana_video_type == 4'd0 ? 2'd0 :
+                    ana_video_type == 4'd2 ? {1'b0, ypbpr480p} : 2'd2;
+    end
+
+    wire        active, hb;
+    wire [11:0] rgb4;
+    ikari_rotate u_rotate (
+        .clk ( clk_core ), .enable ( rot_ena ), .ccw ( rot_ccw ), .mode ( rot_mode ),
+        .in_ce ( px_ce ), .in_rgb ( px_rgb4 ), .in_hs ( px_hs ), .in_hb ( px_hb ), .in_vb ( px_vb ),
+        .out_active ( active ), .out_ce ( rot_ce ), .out_rgb ( rgb4 ),
+        .out_hs ( rot_hs ), .out_vs ( rot_vs ), .out_cs ( rot_cs ), .out_hb ( hb ), .out_vb (),
+        .cram0_a ( cram0_a ), .cram0_dq ( cram0_dq ), .cram0_adv_n ( cram0_adv_n ),
+        .cram0_ce_n ( cram0_ce0_n ), .cram0_oe_n ( cram0_oe_n ), .cram0_we_n ( cram0_we_n ),
+        .cram1_a ( cram1_a ), .cram1_dq ( cram1_dq ), .cram1_adv_n ( cram1_adv_n ),
+        .cram1_ce_n ( cram1_ce0_n ), .cram1_oe_n ( cram1_oe_n ), .cram1_we_n ( cram1_we_n )
+    );
+    RGB4bit_LUT u_rot_r (.COL_4BIT(rgb4[11:8]), .COL_8BIT(rot_rgb[23:16]));
+    RGB4bit_LUT u_rot_g (.COL_4BIT(rgb4[7:4]),  .COL_8BIT(rot_rgb[15:8]));
+    RGB4bit_LUT u_rot_b (.COL_4BIT(rgb4[3:0]),  .COL_8BIT(rot_rgb[7:0]));
+    assign rot_sel = active & rot_ena;
+    assign rot_de  = ~hb;
+    assign cram0_ub_n = 0;
+    assign cram0_lb_n = 0;
+    assign cram1_ub_n = 0;
+    assign cram1_lb_n = 0;
+end else begin : g_no_rotate
+    assign {rot_sel, rot_ce, rot_hs, rot_vs, rot_de} = 5'd0;
+    assign rot_cs = 1'b1;
+    assign rot_rgb = 24'd0;
+    assign cram0_a = 6'd0;
+    assign cram0_dq = {16{1'bZ}};
+    assign {cram0_adv_n, cram0_ce0_n, cram0_oe_n, cram0_we_n, cram0_ub_n, cram0_lb_n} = 6'h3F;
+    assign cram1_a = 6'd0;
+    assign cram1_dq = {16{1'bZ}};
+    assign {cram1_adv_n, cram1_ce0_n, cram1_oe_n, cram1_we_n, cram1_ub_n, cram1_lb_n} = 6'h3F;
+end endgenerate
 
 // ================================================================== video
 // Pocket screen and Dock: the core's own 288x216 raster; rotation is done by
@@ -726,11 +781,11 @@ sound_i2s #(
 // Analog video (RGBS, RGsB, YPbPr, Y/C, scandoubler) and SNAC controllers on the
 // cartridge port, set up by analogizer.bin.
 analogizer_layer #(
-    .MASTER_CLK_FREQ  ( 53_600_000 ),
+    .MASTER_CLK_FREQ  ( 52_263_896 ),
     .LINE_LENGTH      ( 288 ),
-    .NTSC_PHASE_INC   ( 40'd73428196822 ),   // 3.579545 MHz * 2^40 / 53.6 MHz
-    .PAL_PHASE_INC    ( 40'd90948053053 ),  // 4.433619 MHz * 2^40 / 53.6 MHz
-    .COLORBURST_RANGE ( {7'd45, 10'd223, 10'd268} ),
+    .NTSC_PHASE_INC   ( 40'd75305366478 ),   // 3.579545 MHz * 2^40 / 52.263896 MHz
+    .PAL_PHASE_INC    ( 40'd93273095435 ),  // 4.433619 MHz * 2^40 / 52.263896 MHz
+    .COLORBURST_RANGE ( {7'd44, 10'd217, 10'd261} ),
     .CONFIG_SLOT_ID   ( 16'd10 ),
     .CONFIG_ADDR      ( 8'hF7 ),
     .N64_PADS         ( 2 )
@@ -753,6 +808,10 @@ analogizer_layer #(
     .r ( px_rgb[23:16] ), .g ( px_rgb[15:8] ), .b ( px_rgb[7:0] ),
     .hs ( px_hs ), .vs ( px_vs ), .hblank ( px_hb ), .vblank ( px_vb ),
     .pocket_blank_screen ( ana_pocket_blank ),
+
+    .video_type ( ana_video_type ),
+    .rot_sel ( rot_sel ), .rot_ce ( rot_ce ), .rot_rgb ( rot_rgb ),
+    .rot_hs ( rot_hs ), .rot_vs ( rot_vs ), .rot_cs ( rot_cs ), .rot_de ( rot_de ),
 
     .gun_game ( 1'b0 ), .gun_cal_btn ( 1'b0 ), .gun_adj_btn ( 5'd0 ),
     .gun_active (), .gun_aim_x (), .gun_aim_y (), .gun_fire (), .gun_bomb (), .gun_coin (),

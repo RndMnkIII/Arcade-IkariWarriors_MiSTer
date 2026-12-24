@@ -26,6 +26,8 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y verilator
       - name: External memories
         run: sim/pocket_mem/run.sh
+      - name: Rotation frame buffer and video timing
+        run: sim/pocket_rotate/run.sh
 
   build:
     name: Quartus 21.1 + timing

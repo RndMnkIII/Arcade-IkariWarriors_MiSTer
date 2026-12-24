@@ -8,7 +8,7 @@
 `default_nettype none
 
 module ikari_player (
-    input  wire        clk,            // 53.6 MHz
+    input  wire        clk,            // 52.26 MHz
     input  wire [15:0] key,            // APF pad word
     input  wire [1:0]  speed,          // 0 normal, 1 slow, 2 fast, 3 very fast
     output reg  [15:0] player = 16'hFFFF

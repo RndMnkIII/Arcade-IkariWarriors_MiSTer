@@ -38,6 +38,48 @@
                 ]
             },
             {
+                "name": "Analog rotate",
+                "id": 12,
+                "type": "list",
+                "enabled": true,
+                "persist": true,
+                "address": "0xF1000008",
+                "defaultval": 0,
+                "options": [
+                    {
+                        "value": 0,
+                        "name": "Off"
+                    },
+                    {
+                        "value": 1,
+                        "name": "90 CW"
+                    },
+                    {
+                        "value": 2,
+                        "name": "90 CCW"
+                    }
+                ]
+            },
+            {
+                "name": "Rotated YPbPr",
+                "id": 13,
+                "type": "list",
+                "enabled": true,
+                "persist": true,
+                "address": "0xF100000C",
+                "defaultval": 0,
+                "options": [
+                    {
+                        "value": 0,
+                        "name": "480i"
+                    },
+                    {
+                        "value": 1,
+                        "name": "480p"
+                    }
+                ]
+            },
+            {
                 "name": "DIP: No kill",
                 "id": 3,
                 "type": "list",

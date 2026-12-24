@@ -104,6 +104,16 @@ module analogizer_layer #(
 
     output wire        pocket_blank_screen,   // clk_vid domain, quasi-static: blank the Pocket LCD
 
+    // ------------------------------------------- rotated video (clk_vid)
+    output wire [3:0]  video_type,            // Analogizer video type in use
+    input  wire        rot_sel,               // 1: RGBS, YPbPr and SVGA show the signals below
+    input  wire        rot_ce,
+    input  wire [23:0] rot_rgb,
+    input  wire        rot_hs,
+    input  wire        rot_vs,
+    input  wire        rot_cs,                // composite sync, low = sync
+    input  wire        rot_de,
+
     // ---------------------------------------------------- GunCon (clk_vid)
     input  wire        gun_game,              // the loaded game uses guns (quasi-static)
     input  wire        gun_cal_btn,           // calibrate button of the console
@@ -190,6 +200,7 @@ reg [39:0] chroma_phase_inc = 40'd0;
 always @(posedge clk_vid) chroma_phase_inc <= pal_flag ? PAL_PHASE_INC : NTSC_PHASE_INC;
 
 assign pocket_blank_screen = pocket_blank_screen_vid & analogizer_ena;
+assign video_type = analogizer_video_type;
 
 // ---------------------------------------------------------------------------
 // Analogizer core
@@ -237,6 +248,13 @@ openFPGA_Pocket_Analogizer #(
     .Vblank                    ( vblank                ),
     .Hsync                     ( hs                    ),
     .Vsync                     ( vs                    ),
+    .i_rot_sel                 ( rot_sel               ),
+    .i_rot_ce                  ( rot_ce                ),
+    .i_rot_rgb                 ( rot_rgb               ),
+    .i_rot_hs                  ( rot_hs                ),
+    .i_rot_vs                  ( rot_vs                ),
+    .i_rot_cs                  ( rot_cs                ),
+    .i_rot_de                  ( rot_de                ),
     // Bridge
     .bridge_endian_little      ( bridge_endian_little  ),
     .bridge_addr               ( bridge_addr           ),

@@ -23,7 +23,7 @@ create_generated_clock -name dram_clk_pin \
     -source [get_pins "${pll_path}|general\[2\].gpll~PLL_OUTPUT_COUNTER|divclk"] \
     [get_ports {dram_clk}]
 
-# The PLL outputs are one synchronous group (53.6 <-> 107.2, 53.6 -> 6.7);
+# The PLL outputs are one synchronous group (52.26 <-> 104.53, 52.26 -> 6.53);
 # clk_74a is unrelated and crossed only by synchronisers and dcfifos.
 set_clock_groups -asynchronous \
     -group [get_clocks {clk_74a}] \
@@ -32,7 +32,7 @@ set_clock_groups -asynchronous \
     -group [add_to_collection [get_clocks "${pll_path}|*"] [get_clocks {dram_clk_pin}]]
 
 # ------------------------------------------------------------------ SDRAM
-# AS4C32M16, CL = 3 at 107.2 MHz: tAC 5.4, tOH 2.7, setup 1.5, hold 0.8 (ns)
+# AS4C32M16, CL = 3 at 104.53 MHz: tAC 5.4, tOH 2.7, setup 1.5, hold 0.8 (ns)
 set sdr_out [get_ports {dram_a[*] dram_ba[*] dram_dqm[*] dram_ras_n dram_cas_n dram_we_n dram_dq[*]}]
 set_output_delay -clock dram_clk_pin -max 1.7  $sdr_out
 set_output_delay -clock dram_clk_pin -min -1.0 $sdr_out
@@ -44,7 +44,7 @@ set_multicycle_path -from [get_clocks {dram_clk_pin}] -to $clk_sdram -hold  -end
 set_false_path -to [get_ports {dram_cke}]
 
 # ------------------------------------------------------------ SRAM, PSRAM
-# SRAM: asynchronous, every access lasts 5 cycles of 53.6 MHz (93 ns for a 55 ns part)
+# SRAM: asynchronous, every access lasts 5 cycles of 52.26 MHz (95 ns for a 55 ns part)
 set_false_path -to   [get_ports {sram_a[*] sram_dq[*] sram_oe_n sram_we_n sram_ub_n sram_lb_n}]
 set_false_path -from [get_ports {sram_dq[*]}]
 set_false_path -to   [get_ports {cram0_* cram1_*}]

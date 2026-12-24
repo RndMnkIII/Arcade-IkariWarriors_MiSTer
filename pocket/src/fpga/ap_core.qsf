@@ -763,6 +763,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE core/pocket_sdram.sv
 set_global_assignment -name SYSTEMVERILOG_FILE core/ikari_memory.sv
 set_global_assignment -name SYSTEMVERILOG_FILE core/ikari_player.sv
 set_global_assignment -name SYSTEMVERILOG_FILE core/ikari_video.sv
+set_global_assignment -name SYSTEMVERILOG_FILE core/ikari_rotate.sv
 set_global_assignment -name QIP_FILE board.qip
 set_global_assignment -name QIP_FILE analogizer/analogizer.qip
 
@@ -809,3 +810,5 @@ set_global_assignment -name NUM_PARALLEL_PROCESSORS 1
 
 # SDRAM read data is captured in the input cells (kaneko_sdram dq_r).
 set_instance_assignment -name FAST_INPUT_REGISTER ON -to dram_dq[*]
+# the jtopl shift registers stay in logic: as M10K shift taps their inputs miss hold in the fast corner
+set_global_assignment -name AUTO_SHIFT_REGISTER_RECOGNITION OFF

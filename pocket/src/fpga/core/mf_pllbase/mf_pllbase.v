@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// PLL 74.25 MHz -> 53.6 (core), 107.2 (SDRAM), 107.2 @180 (dram_clk), 6.7 (video), 6.7 @90
+// PLL 74.25 MHz -> 52.263896 (core), 104.527792 (SDRAM), the same @180 (dram_clk),
+// 6.532987 (video) and @90. 52.263896 MHz = 871936 clocks x 60000/1001: the game runs at the
+// NTSC field rate (59.94 Hz), see ikari_rotate.sv.
 `timescale 1 ps / 1 ps
 
 module mf_pllbase (
@@ -33,20 +35,20 @@ module mf_pllbase_0002 (
         .reference_clock_frequency("74.25 MHz"),
         .operation_mode("normal"),
         .number_of_clocks(5),
-        .output_clock_frequency0("53.600000 MHz"),
+        .output_clock_frequency0("52.263896 MHz"),
         .phase_shift0("0 ps"),
         .duty_cycle0(50),
-        .output_clock_frequency1("107.200000 MHz"),
+        .output_clock_frequency1("104.527792 MHz"),
         .phase_shift1("0 ps"),
         .duty_cycle1(50),
-        .output_clock_frequency2("107.200000 MHz"),
-        .phase_shift2("4664 ps"),
+        .output_clock_frequency2("104.527792 MHz"),
+        .phase_shift2("4783 ps"),
         .duty_cycle2(50),
-        .output_clock_frequency3("6.700000 MHz"),
+        .output_clock_frequency3("6.532987 MHz"),
         .phase_shift3("0 ps"),
         .duty_cycle3(50),
-        .output_clock_frequency4("6.700000 MHz"),
-        .phase_shift4("37313 ps"),
+        .output_clock_frequency4("6.532987 MHz"),
+        .phase_shift4("38267 ps"),
         .duty_cycle4(50),
         .output_clock_frequency5("0 MHz"),
         .phase_shift5("0 ps"),

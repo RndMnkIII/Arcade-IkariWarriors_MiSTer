@@ -2,14 +2,14 @@
 // IkariWarriors for Analogue Pocket - SDRAM controller
 // Author: @RndMnkIII
 //
-// AS4C32M16 (x16) at 107.2 MHz, CL=3, burst of 2, auto-precharge. The callers run at
-// 53.6 MHz from the same PLL, so their signals are sampled directly (synchronous).
+// AS4C32M16 (x16) at 104.53 MHz, CL=3, burst of 2, auto-precharge. The callers run at
+// 52.26 MHz from the same PLL, so their signals are sampled directly (synchronous).
 // Clients, highest priority first:
 //   g32   32x32 sprite ROMs: fetched whenever the address changes, 2 words -> 24 bits
 //   bg    background tile ROM (req/ack toggle), 1 word
 //   ad    Y8950 ADPCM samples (req/ack toggle), 1 word
 //   wr    ROM download (req/ack toggle), 1 word with byte enables
-// A read takes 9 clocks, so g32 data is ready at most 18 clocks (9 of the 53.6 MHz clock)
+// A read takes 9 clocks, so g32 data is ready at most 18 clocks (9 of the 52.26 MHz clock)
 // after its address changes, plus a refresh: the sprite logic samples it 24 later.
 `default_nettype none
 

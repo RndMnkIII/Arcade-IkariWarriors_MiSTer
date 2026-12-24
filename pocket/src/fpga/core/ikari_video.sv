@@ -2,7 +2,7 @@
 // IkariWarriors for Analogue Pocket - APF video bus
 // Author: @RndMnkIII
 //
-// The inputs change once per pixel in the 53.6 MHz domain; clk_vid (6.7 MHz) comes from the
+// The inputs change once per pixel in the 52.26 MHz domain; clk_vid (6.53 MHz) comes from the
 // same PLL, so this is a synchronous crossing that samples each pixel exactly once.
 // APF wants one-cycle HS and VS pulses, HS not closer than 3 cycles after VS, and RGB
 // zero outside DE.

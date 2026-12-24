@@ -11,8 +11,8 @@
 `default_nettype none
 
 module ikari_memory (
-    input  wire        clk,            // 53.6 MHz
-    input  wire        clk_sdram,      // 107.2 MHz, same PLL
+    input  wire        clk,            // 52.26 MHz
+    input  wire        clk_sdram,      // 104.53 MHz, same PLL
     input  wire        pll_locked,     // clk_sdram domain
     output wire        sdram_ready,    // clk_sdram domain
     input  wire        rom_loaded,     // clk domain
