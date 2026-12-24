@@ -78,6 +78,11 @@ The keyboard is a PS/2 keyboard on the Analogizer SNAC port. When it is used tog
 
 ### Analogizer
 Settings are read from `Assets/analogizer/common/analogizer.bin`.
+
+**Screen rotation only works in the RGBS, YPbPr and SVGA scandoubler modes.** With RGsB and Y/C the picture is never rotated.
+
+![Video modes and screen rotation](docs/pocket_video_modes.png)
+
 * Video without rotation (native): RGBS 240p, RGsB, Y/C and SVGA scandoubler (31 kHz).
 * Video with rotation: RGBS 480i, YPbPr 480i or 480p, and SVGA 640x480.
 * Controllers (two players at most): PSX, N64, NES/SNES, DB15, and PS/2 keyboard.
