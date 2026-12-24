@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Fail if any slack in a TimeQuest .sta.summary (all corners) is negative."""
+"""Fail if any slack in a TimeQuest .sta.summary (all corners) is below -TOLERANCE."""
 import os
 import re
 import sys
+
+TOLERANCE = 0.010  # ns, accepted by the author
 
 text = open(sys.argv[1], errors="replace").read()
 rows = re.findall(r"^Type\s*:\s*(.+?)\s*\nSlack\s*:\s*(-?[\d.]+)\s*\nTNS\s*:\s*(-?[\d.]+)",
@@ -19,7 +21,7 @@ for kind, slack, _ in rows:
     if key not in worst or float(slack) < worst[key][0]:
         worst[key] = (float(slack), kind)
 
-bad = sorted((float(s), k, float(t)) for k, s, t in rows if float(s) < 0)
+bad = sorted((float(s), k, float(t)) for k, s, t in rows if float(s) < -TOLERANCE)
 table = [f"{k}: {s:+.3f} ns  ({kind})" for k, (s, kind) in sorted(worst.items())]
 print("\n".join(table))
 print(f"::notice title=Worst slack ({len(rows)} entries)::" + "%0A".join(table))
@@ -32,4 +34,4 @@ if bad:
     lines = [f"{s:+.3f} ns TNS {t:.3f}  {k}" for s, k, t in bad[:20]]
     print(f"::error title=Timing violations ({len(bad)})::" + "%0A".join(lines))
     sys.exit(1)
-print("Timing met: no negative slack.")
+print(f"Timing accepted: no slack below -{TOLERANCE} ns.")

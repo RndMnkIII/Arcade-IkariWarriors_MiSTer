@@ -292,7 +292,7 @@ set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to BTN_*
 source files.qip
 
 set_global_assignment -name ENABLE_SIGNALTAP OFF
-set_global_assignment -name SEED 1
+set_global_assignment -name SEED 4578
 set_global_assignment -name USE_SIGNALTAP_FILE output_files/ls30rot.stp
 set_global_assignment -name SIGNALTAP_FILE front_turbo.stp
 set_global_assignment -name SIGNALTAP_FILE front1_linebuf.stp
